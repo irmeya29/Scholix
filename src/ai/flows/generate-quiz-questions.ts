@@ -11,6 +11,12 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
+const QuizQuestionSchema = z.object({
+  question: z.string().describe('The quiz question.'),
+  options: z.array(z.string()).length(4).describe('An array of 4 multiple-choice options.'),
+  correctAnswer: z.string().describe('The correct answer from the options.'),
+});
+
 const GenerateQuizQuestionsInputSchema = z.object({
   gradeLevel: z.string().describe('The grade level of the student.'),
   subject: z.string().describe('The subject of the quiz questions.'),
@@ -19,7 +25,7 @@ const GenerateQuizQuestionsInputSchema = z.object({
 export type GenerateQuizQuestionsInput = z.infer<typeof GenerateQuizQuestionsInputSchema>;
 
 const GenerateQuizQuestionsOutputSchema = z.object({
-  questions: z.array(z.string()).describe('The generated quiz questions.'),
+  questions: z.array(QuizQuestionSchema).describe('An array of 10 generated quiz questions.'),
 });
 export type GenerateQuizQuestionsOutput = z.infer<typeof GenerateQuizQuestionsOutputSchema>;
 
@@ -33,15 +39,15 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateQuizQuestionsOutputSchema},
   prompt: `You are an expert educator specializing in generating quiz questions for students.
 
-You will use the grade level, subject, and language to generate relevant and challenging quiz questions.
+You will use the grade level, subject, and language to generate relevant and challenging quiz questions. For each question, provide 4 multiple choice options and identify the correct answer.
 
 Grade Level: {{{gradeLevel}}}
 Subject: {{{subject}}}
 Language: {{{language}}}
 
-Generate 10 quiz questions in the specified language. The questions should be appropriate for the given grade level and subject. Output the questions as a numbered list.
+Generate 10 quiz questions in the specified language. The questions should be appropriate for the given grade level and subject.
 
-For language FR, translate the questions into French.
+For language FR, translate the questions and options into French.
 `,
 });
 
