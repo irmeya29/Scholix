@@ -15,7 +15,7 @@ import { Progress } from "@/components/ui/progress";
 import { getExplanationAction } from "@/app/actions";
 import { Mascot, type MascotState } from "./icons/mascot";
 import { cn } from "@/lib/utils";
-import { Loader2, Lightbulb, ArrowRight, CheckCircle, XCircle, RotateCw } from "lucide-radix-ui-icon-adapter";
+import { Loader2, Lightbulb, ArrowRight, CheckCircle, XCircle, RotateCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 import {
