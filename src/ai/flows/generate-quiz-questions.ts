@@ -21,6 +21,7 @@ const GenerateQuizQuestionsInputSchema = z.object({
   gradeLevel: z.string().describe('The grade level of the student.'),
   subject: z.string().describe('The subject of the quiz questions.'),
   language: z.enum(['FR', 'EN']).describe('The language of the quiz questions.'),
+  country: z.string().describe('The country for which to tailor the curriculum.'),
 });
 export type GenerateQuizQuestionsInput = z.infer<typeof GenerateQuizQuestionsInputSchema>;
 
@@ -39,13 +40,14 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateQuizQuestionsOutputSchema},
   prompt: `You are an expert educator specializing in generating quiz questions for students.
 
-You will use the grade level, subject, and language to generate relevant and challenging quiz questions. For each question, provide 4 multiple choice options and identify the correct answer.
+You will use the grade level, subject, language, and country to generate relevant and challenging quiz questions. The questions should be adapted as much as possible to the school curriculum of the chosen country. For each question, provide 4 multiple choice options and identify the correct answer.
 
 Grade Level: {{{gradeLevel}}}
 Subject: {{{subject}}}
 Language: {{{language}}}
+Country: {{{country}}}
 
-Generate 10 quiz questions in the specified language. The questions should be appropriate for the given grade level and subject.
+Generate 10 quiz questions in the specified language. The questions should be appropriate for the given grade level, subject and country's curriculum.
 
 For language FR, translate the questions and options into French.
 `,

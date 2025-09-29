@@ -15,6 +15,7 @@ type QuizPageProps = {
     class?: string;
     subject?: string;
     source?: string;
+    country?: string;
   };
 };
 
@@ -34,7 +35,7 @@ function QuizLoading() {
 }
 
 export default function QuizPage({ searchParams }: QuizPageProps) {
-  const { lang, class: gradeLevel, subject, source } = searchParams;
+  const { lang, class: gradeLevel, subject, source, country } = searchParams;
 
   if (source === 'offline') {
     return (
@@ -44,7 +45,7 @@ export default function QuizPage({ searchParams }: QuizPageProps) {
     )
   }
 
-  if (!lang || !gradeLevel || !subject) {
+  if (!lang || !gradeLevel || !subject || !country) {
     return (
       <div className="flex flex-col items-center justify-center text-center gap-4">
         <Alert variant="destructive" className="max-w-md">
@@ -65,6 +66,7 @@ export default function QuizPage({ searchParams }: QuizPageProps) {
     gradeLevel,
     subject,
     language: lang === "FR" ? "FR" : "EN",
+    country,
   };
 
   return (
