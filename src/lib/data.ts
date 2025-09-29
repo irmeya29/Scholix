@@ -55,6 +55,8 @@ export const SUBJECTS = {
             { value: 'maths-ce1-calcul', label: 'Maths - Calcul (multiplication, division)' },
             { value: 'maths-ce1-geometrie', label: 'Maths - Géométrie' },
             { value: 'maths-ce1-problemes', label: 'Maths - Problèmes' },
+            { value: 'sciences-observation-ce1', label: 'Sciences d\'Observation' },
+            { value: 'education-civique-morale-ce1', label: 'Éducation Civique et Morale' },
         ],
         CE2: [
             { value: 'lecture-ce2', label: 'Lecture & Compréhension' },
@@ -63,6 +65,8 @@ export const SUBJECTS = {
             { value: 'maths-ce2-calcul', label: 'Maths - Fractions simples, nombres décimaux' },
             { value: 'maths-ce2-geometrie', label: 'Maths - Géométrie (solides, angles)' },
             { value: 'maths-ce2-problemes', label: 'Maths - Problèmes complexes' },
+            { value: 'sciences-observation-ce2', label: 'Sciences d\'Observation' },
+            { value: 'education-civique-morale-ce2', label: 'Éducation Civique et Morale' },
         ],
         CM1: [
             { value: 'lecture-cm1', label: 'Lecture & Analyse de texte' },
@@ -73,6 +77,8 @@ export const SUBJECTS = {
             { value: 'maths-cm1-problemes', label: 'Maths - Problèmes à plusieurs étapes' },
             { value: 'histoire-cm1', label: 'Histoire' },
             { value: 'geographie-cm1', label: 'Géographie' },
+            { value: 'sciences-observation-cm1', label: 'Sciences d\'Observation' },
+            { value: 'education-civique-morale-cm1', label: 'Éducation Civique et Morale' },
         ],
         CM2: [
             { value: 'lecture-cm2', label: 'Lecture & Esprit critique' },
@@ -83,6 +89,8 @@ export const SUBJECTS = {
             { value: 'maths-cm2-problemes', label: 'Maths - Problèmes complexes et logiques' },
             { value: 'histoire-cm2', label: 'Histoire' },
             { value: 'geographie-cm2', label: 'Géographie' },
+            { value: 'sciences-observation-cm2', label: 'Sciences d\'Observation' },
+            { value: 'education-civique-morale-cm2', label: 'Éducation Civique et Morale' },
         ]
     },
     secondaire: [
