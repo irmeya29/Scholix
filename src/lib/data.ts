@@ -3,7 +3,12 @@ export const COUNTRIES = [
   { value: "CI", label: "Côte d'Ivoire" },
   { value: "SN", label: "Sénégal" },
   { value: "ML", label: "Mali" },
+  { value: "NE", label: "Niger" },
+  { value: "BJ", label: "Bénin" },
+  { value: "TG", label: "Togo" },
+  { value: "CM", label: "Cameroun" },
   { value: "FR", label: "France" },
+  { value: "BE", label: "Belgique" },
   { value: "US", label: "United States" },
   { value: "CA", label: "Canada" },
 ];
