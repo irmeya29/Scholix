@@ -1,17 +1,6 @@
-export const COUNTRIES = [
-  { value: "BF", label: "Burkina Faso" },
-  { value: "CI", label: "Côte d'Ivoire" },
-  { value: "SN", label: "Sénégal" },
-  { value: "ML", label: "Mali" },
-  { value: "NE", label: "Niger" },
-  { value: "BJ", label: "Bénin" },
-  { value: "TG", label: "Togo" },
-  { value: "CM", label: "Cameroun" },
-  { value: "FR", label: "France" },
-  { value: "BE", label: "Belgique" },
-  { value: "US", label: "United States" },
-  { value: "CA", label: "Canada" },
-];
+import { allCountries } from './countries';
+
+export const COUNTRIES = allCountries;
 
 export const LANGUAGES = [
     { value: "EN", label: "English" },
