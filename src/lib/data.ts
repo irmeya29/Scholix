@@ -34,13 +34,57 @@ export const CLASSES = [
 ];
 
 export const SUBJECTS = {
-    primaire: [
-        { value: 'maths', label: 'Mathématiques' },
-        { value: 'lecture', label: 'Lecture' },
-        { value: 'ecriture', label: 'Écriture' },
-        { value: 'histoire', label: 'Histoire' },
-        { value: 'geographie', label: 'Géographie' },
-    ],
+    primaire: {
+        CP1: [
+            { value: 'lecture-cp1', label: 'Lecture' },
+            { value: 'ecriture-cp1', label: 'Écriture' },
+            { value: 'maths-cp1-calcul', label: 'Maths - Calcul (nombres jusqu\'à 100)' },
+            { value: 'maths-cp1-problemes', label: 'Maths - Problèmes simples' },
+        ],
+        CP2: [
+            { value: 'lecture-cp2', label: 'Lecture' },
+            { value: 'ecriture-cp2', label: 'Écriture' },
+            { value: 'maths-cp2-calcul', label: 'Maths - Calcul (4 opérations de base)' },
+            { value: 'maths-cp2-geometrie', label: 'Maths - Géométrie (formes simples)' },
+            { value: 'maths-cp2-problemes', label: 'Maths - Problèmes' },
+        ],
+        CE1: [
+            { value: 'lecture-ce1', label: 'Lecture & Compréhension' },
+            { value: 'conjugaison-ce1', label: 'Conjugaison' },
+            { value: 'grammaire-ce1', label: 'Grammaire' },
+            { value: 'maths-ce1-calcul', label: 'Maths - Calcul (multiplication, division)' },
+            { value: 'maths-ce1-geometrie', label: 'Maths - Géométrie' },
+            { value: 'maths-ce1-problemes', label: 'Maths - Problèmes' },
+        ],
+        CE2: [
+            { value: 'lecture-ce2', label: 'Lecture & Compréhension' },
+            { value: 'conjugaison-ce2', label: 'Conjugaison (temps simples)' },
+            { value: 'grammaire-ce2', label: 'Grammaire (nature et fonction)' },
+            { value: 'maths-ce2-calcul', label: 'Maths - Fractions simples, nombres décimaux' },
+            { value: 'maths-ce2-geometrie', label: 'Maths - Géométrie (solides, angles)' },
+            { value: 'maths-ce2-problemes', label: 'Maths - Problèmes complexes' },
+        ],
+        CM1: [
+            { value: 'lecture-cm1', label: 'Lecture & Analyse de texte' },
+            { value: 'conjugaison-cm1', label: 'Conjugaison (tous les temps)' },
+            { value: 'grammaire-cm1', label: 'Grammaire (analyse de phrase)' },
+            { value: 'maths-cm1-calcul', label: 'Maths - Fractions, décimaux, proportionnalité' },
+            { value: 'maths-cm1-geometrie', label: 'Maths - Géométrie (théorèmes de base)' },
+            { value: 'maths-cm1-problemes', label: 'Maths - Problèmes à plusieurs étapes' },
+            { value: 'histoire-cm1', label: 'Histoire' },
+            { value: 'geographie-cm1', label: 'Géographie' },
+        ],
+        CM2: [
+            { value: 'lecture-cm2', label: 'Lecture & Esprit critique' },
+            { value: 'conjugaison-cm2', label: 'Conjugaison (révision approfondie)' },
+            { value: 'grammaire-cm2', label: 'Grammaire (analyse logique)' },
+            { value: 'maths-cm2-calcul', label: 'Maths - Pourcentages, échelles, aires, volumes' },
+            { value: 'maths-cm2-geometrie', label: 'Maths - Géométrie (transformations)' },
+            { value: 'maths-cm2-problemes', label: 'Maths - Problèmes complexes et logiques' },
+            { value: 'histoire-cm2', label: 'Histoire' },
+            { value: 'geographie-cm2', label: 'Géographie' },
+        ]
+    },
     secondaire: [
         { value: 'maths', label: 'Mathématiques' },
         { value: 'francais', label: 'Français' },

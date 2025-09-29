@@ -49,14 +49,16 @@ export function QuizSetupForm() {
     },
   });
 
-  const selectedClassValue = form.watch("class");
+  const selectedClassValue = form.watch("class") as keyof typeof SUBJECTS.primaire;
 
   const availableSubjects = useMemo(() => {
     if (!selectedClassValue) return [];
     const selectedClass = CLASSES.find(c => c.value === selectedClassValue);
     if (!selectedClass) return [];
 
-    if (selectedClass.level === 'primaire') return SUBJECTS.primaire;
+    if (selectedClass.level === 'primaire') {
+      return SUBJECTS.primaire[selectedClassValue] || [];
+    }
     if (selectedClass.level === 'secondaire') return SUBJECTS.secondaire;
     if (selectedClass.level === 'technique') return [...SUBJECTS.secondaire, ...SUBJECTS.technique];
     
