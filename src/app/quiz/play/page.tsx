@@ -94,4 +94,14 @@ async function QuizLoader({ quizParams }: { quizParams: GenerateQuizQuestionsInp
                     <AlertTitle>Erreur de génération du Quiz</AlertTitle>
                     <AlertDescription>
                         L'IA n'a pas pu générer de questions. Veuillez réessayer ou changer de sujet.
-                    </Aler
+                    </AlertDescription>
+                </Alert>
+                <Button asChild>
+                  <Link href="/quiz">Réessayer</Link>
+                </Button>
+            </div>
+        );
+    }
+
+    return <QuizClient initialQuestions={questions} source="online" />;
+}

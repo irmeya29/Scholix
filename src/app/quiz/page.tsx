@@ -18,4 +18,10 @@ export default function QuizSetupPage() {
                 </CardHeader>
                 <CardContent>
                     <QuizSetupForm />
-                
+                </CardContent>
+            </Card>
+        </div>
+      </div>
+    </>
+  );
+}
