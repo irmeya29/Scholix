@@ -1,3 +1,4 @@
+
 export default function PersonalizationPage() {
     return (
       <>
@@ -10,4 +11,10 @@ export default function PersonalizationPage() {
               Bientôt disponible
             </h3>
             <p className="text-sm text-muted-foreground">
-              La section
+              La section de personnalisation est en cours de construction.
+            </p>
+          </div>
+        </div>
+      </>
+    );
+  }

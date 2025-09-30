@@ -1,3 +1,4 @@
+
 export default function ScoresPage() {
     return (
       <>
@@ -13,3 +14,7 @@ export default function ScoresPage() {
               La section des scores et de la progression est en cours de construction.
             </p>
           </div>
+        </div>
+      </>
+    );
+  }
