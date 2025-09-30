@@ -70,9 +70,16 @@ export default function QuizPage({ searchParams }: QuizPageProps) {
   };
 
   return (
-    <Suspense fallback={<QuizLoading />}>
-      <QuizLoader quizParams={quizParams} />
-    </Suspense>
+    <>
+      <div className="flex items-center">
+        <h1 className="text-lg font-semibold md:text-2xl">Quiz en cours</h1>
+      </div>
+      <div className="flex flex-1 items-start justify-center rounded-lg">
+        <Suspense fallback={<QuizLoading />}>
+          <QuizLoader quizParams={quizParams} />
+        </Suspense>
+      </div>
+    </>
   );
 }
 
@@ -87,14 +94,4 @@ async function QuizLoader({ quizParams }: { quizParams: GenerateQuizQuestionsInp
                     <AlertTitle>Erreur de génération du Quiz</AlertTitle>
                     <AlertDescription>
                         L'IA n'a pas pu générer de questions. Veuillez réessayer ou changer de sujet.
-                    </AlertDescription>
-                </Alert>
-                <Button asChild>
-                    <Link href="/quiz">Réessayer</Link>
-                </Button>
-            </div>
-        );
-    }
-    
-    return <QuizClient initialQuestions={questions} source="online" />;
-}
+                    </Aler
