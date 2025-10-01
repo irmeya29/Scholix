@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuth } from "@/firebase";
+import { useAuth, useFirestore } from "@/firebase";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  UserCredential,
 } from "firebase/auth";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +36,7 @@ const signUpSchema = z.object({
   password: z
     .string()
     .min(8, { message: "Password must be at least 8 characters" }),
-  pseudo: z.string().min(3, { message: "Pseudo must be at least 3 characters" }),
+  username: z.string().min(3, { message: "Pseudo must be at least 3 characters" }),
 });
 
 const signInSchema = z.object({
@@ -58,6 +60,7 @@ const FacebookIcon = (props: React.SVGProps<SVGSVGElement>) => (
 export default function AuthForm() {
   const router = useRouter();
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -73,7 +76,30 @@ export default function AuthForm() {
     formState: { errors: signUpErrors },
   } = useForm<SignUpValues>({ resolver: zodResolver(signUpSchema) });
 
+  const createUserProfile = async (userCred: UserCredential, username?: string) => {
+    if (!firestore) return;
+    const user = userCred.user;
+    const userRef = doc(firestore, "users", user.uid);
+
+    // For social logins, check if a profile already exists to avoid overwriting it
+    const docSnap = await getDoc(userRef);
+    if (docSnap.exists()) {
+        return; // Profile already exists, do nothing
+    }
+
+    const profileData = {
+      email: user.email,
+      username: username || user.displayName || user.email?.split('@')[0],
+      country: 'BF', // Default country
+      gradeLevel: '',
+      preferredLanguage: 'FR'
+    };
+    await setDoc(userRef, profileData);
+  };
+
+
   const onSignIn: SubmitHandler<SignInValues> = async (data) => {
+    if (!auth) return;
     setIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
@@ -103,9 +129,11 @@ export default function AuthForm() {
   };
 
   const onSignUp: SubmitHandler<SignUpValues> = async (data) => {
+    if (!auth) return;
     setIsLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      await createUserProfile(userCredential, data.username);
       toast({
         title: "Inscription réussie!",
         description: "Votre compte a été créé.",
@@ -132,18 +160,19 @@ export default function AuthForm() {
   };
   
   const onSocialLogin = async (providerName: string) => {
+    if (!auth) return;
     setIsLoading(true);
     try {
       let provider;
       if (providerName === 'Google') {
         provider = new GoogleAuthProvider();
       } else {
-        // Placeholder for other providers
         toast({ title: `La connexion avec ${providerName} n'est pas encore implémentée.` });
         setIsLoading(false);
         return;
       }
-      await signInWithPopup(auth, provider);
+      const userCredential = await signInWithPopup(auth, provider);
+      await createUserProfile(userCredential);
       toast({ title: `Connexion avec ${providerName} réussie!` });
       router.push("/quiz");
     } catch (error: any) {
@@ -204,9 +233,9 @@ export default function AuthForm() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="pseudo-up">Pseudo</Label>
-                <Input id="pseudo-up" placeholder="Votre pseudo" {...registerSignUp("pseudo")} />
-                {signUpErrors.pseudo && <p className="text-sm text-destructive">{signUpErrors.pseudo.message}</p>}
+                <Label htmlFor="username-up">Pseudo</Label>
+                <Input id="username-up" placeholder="Votre pseudo" {...registerSignUp("username")} />
+                {signUpErrors.username && <p className="text-sm text-destructive">{signUpErrors.username.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email-up">Email</Label>
@@ -247,3 +276,5 @@ export default function AuthForm() {
     </Card>
   );
 }
+
+    
