@@ -1,0 +1,102 @@
+/**
+ * @file Firestore Security Rules for Scholix Application
+ * @core_philosophy This ruleset enforces a strict user-ownership model for user profiles, quiz results and user scores,
+ * and public read access for quiz questions.
+ * @data_structure
+ * - /users/{userId}: Stores user profile information.
+ * - /quiz_questions/{questionId}: Stores quiz questions.
+ * - /users/{userId}/quiz_results/{quizResultId}: Stores quiz results for each user.
+ * - /users/{userId}/user_scores/{userScoreId}: Stores user scores.
+ * @key_security_decisions
+ * - User profiles, quiz results and user scores are strictly user-owned; only the authenticated user can create, read, update, and delete their respective data.
+ * - Listing of user profiles and quiz results is restricted to the owner.
+ * - Quiz questions are publicly readable.
+ * @denormalization_for_authorization N/A (Path-based ownership is used).
+ * @structural_segregation User-specific data is segregated under the /users/{userId} path.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Enforces user-ownership for user profiles, allowing only the authenticated user to manage their own profile.
+     * @path /users/{userId}
+     * @allow (create) - User with UID 'user_abc' creates a profile at /users/user_abc with matching id.
+     * @allow (get, update, delete) - User with UID 'user_abc' reads/updates/deletes their profile at /users/user_abc.
+     * @deny (create) - User with UID 'user_abc' attempts to create a profile at /users/user_xyz.
+     * @deny (update, delete) - User with UID 'user_xyz' attempts to update/delete the profile at /users/user_abc.
+     * @deny (list) - Any user attempts to list user profiles.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows anyone to read quiz questions, but restricts creation, updates, and deletion.
+     * @path /quiz_questions/{questionId}
+     * @allow (get, list) - Any user can read/list quiz questions.
+     * @deny (create, update, delete) - No one can create/update/delete quiz questions.
+     * @principle Public read access with restricted write access.
+     */
+    match /quiz_questions/{questionId} {
+      allow get, list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Enforces user-ownership for quiz results, allowing only the authenticated user to manage their own results.
+     * @path /users/{userId}/quiz_results/{quizResultId}
+     * @allow (create) - User with UID 'user_abc' creates a result at /users/user_abc/quiz_results/result_123 with matching userId.
+     * @allow (get, update, delete) - User with UID 'user_abc' reads/updates/deletes their result at /users/user_abc/quiz_results/result_123.
+     * @deny (create) - User with UID 'user_abc' attempts to create a result at /users/user_xyz/quiz_results/result_123.
+     * @deny (update, delete) - User with UID 'user_xyz' attempts to update/delete the result at /users/user_abc/quiz_results/result_123.
+     * @deny (list) - Any user attempts to list quiz results for another user.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/quiz_results/{quizResultId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-ownership for user scores, allowing only the authenticated user to manage their own score.
+     * @path /users/{userId}/user_scores/{userScoreId}
+     * @allow (create) - User with UID 'user_abc' creates a score at /users/user_abc/user_scores/score_123 with matching userId.
+     * @allow (get, update, delete) - User with UID 'user_abc' reads/updates/deletes their score at /users/user_abc/user_scores/score_123.
+     * @deny (create) - User with UID 'user_abc' attempts to create a score at /users/user_xyz/user_scores/score_123.
+     * @deny (update, delete) - User with UID 'user_xyz' attempts to update/delete the score at /users/user_abc/user_scores/score_123.
+     * @deny (list) - Any user attempts to list user scores for another user.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/user_scores/{userScoreId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+  }
+}
