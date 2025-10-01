@@ -119,7 +119,7 @@ export function TrainingWizard() {
     if (currentStep === 4) { // Curriculum step
       fetchCurriculum();
     }
-  }, [currentStep]);
+  }, [currentStep, countryValue, classValue, subjectValue]);
 
 
   const nextStep = async () => {
@@ -140,14 +140,12 @@ export function TrainingWizard() {
   
   const onSubmit = (data: TrainingFormValues) => {
     setIsLoading(true);
-    // TODO: Implement quiz generation based on selected curriculum topics
-    console.log('Final data:', data);
     const params = new URLSearchParams({
         lang: data.language,
         country: data.country,
         class: data.class,
         subject: data.subject,
-        type: 'training', // Add a type to differentiate from rapid quiz
+        type: 'training',
         topics: data.curriculumTopics.join(','),
       });
       router.push(`/quiz/play?${params.toString()}`);
@@ -374,7 +372,7 @@ export function TrainingWizard() {
             </Button>
           ) : currentStep === steps.length - 2 ? (
              <Button type="button" onClick={nextStep} style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}
-                disabled={formState.isSubmitting || (currentStep === 4 && (isFetchingCurriculum || !curriculumData))}
+                disabled={formState.isSubmitting || (currentStep === 4 && (isFetchingCurriculum || !curriculumData || getValues("curriculumTopics").length === 0))}
              >
                 Finaliser
                 <ArrowRight className="ml-2 h-4 w-4" />
