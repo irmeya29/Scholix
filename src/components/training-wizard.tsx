@@ -68,13 +68,14 @@ export function TrainingWizard() {
   
   const { fields, append, replace } = useFieldArray({
     control,
-    name: "curriculumTopics" as never, // The type is string[], but useFieldArray expects an array of objects
+    name: "curriculumTopics",
   });
 
   const selectedClassValue = watch('class') as keyof typeof SUBJECTS.primaire;
   const countryValue = watch('country');
   const classValue = watch('class');
   const subjectValue = watch('subject');
+  const selectedTopics = watch('curriculumTopics');
 
   const availableSubjects = useMemo(() => {
     if (!selectedClassValue) return [];
@@ -103,7 +104,6 @@ export function TrainingWizard() {
         const topics = await getCurriculumAction({ country, gradeLevel, subject });
         if (topics) {
             setCurriculumData(topics);
-            // @ts-ignore
             replace([]); // Clear previous selections
         } else {
             setCurriculumError("Impossible de récupérer le programme scolaire. Veuillez réessayer.");
@@ -116,16 +116,22 @@ export function TrainingWizard() {
   };
 
   useEffect(() => {
-    if (currentStep === 4) { // Curriculum step
+    if (currentStep === 4 && (!curriculumData || curriculumError)) { // Curriculum step
       fetchCurriculum();
     }
-  }, [currentStep, countryValue, classValue, subjectValue]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep]);
 
 
   const nextStep = async () => {
     const fields = steps[currentStep].fields as (keyof TrainingFormValues)[];
     const isValid = await trigger(fields);
     if (isValid) {
+      if (currentStep === 3) { // After subject selection, reset curriculum
+        setCurriculumData(null);
+        setCurriculumError(null);
+        replace([]);
+      }
       if (currentStep < steps.length - 1) {
         setCurrentStep(currentStep + 1);
       }
@@ -372,7 +378,7 @@ export function TrainingWizard() {
             </Button>
           ) : currentStep === steps.length - 2 ? (
              <Button type="button" onClick={nextStep} style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}
-                disabled={formState.isSubmitting || (currentStep === 4 && (isFetchingCurriculum || !curriculumData || getValues("curriculumTopics").length === 0))}
+                disabled={formState.isSubmitting || isFetchingCurriculum || !curriculumData || selectedTopics.length === 0}
              >
                 Finaliser
                 <ArrowRight className="ml-2 h-4 w-4" />
