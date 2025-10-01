@@ -2,6 +2,7 @@
 
 import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flows/generate-quiz-questions";
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
+import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
 
 /**
@@ -28,4 +29,14 @@ export async function getExplanationAction(input: ExplainAnswerInput): Promise<s
     console.error("Error in getExplanationAction:", error);
     return "Désolé, une erreur est survenue lors de la génération de l'explication.";
   }
+}
+
+export async function getCurriculumAction(input: GetCurriculumInput): Promise<CurriculumTopic[] | null> {
+    try {
+        const { topics } = await getCurriculum(input);
+        return topics;
+    } catch (error) {
+        console.error("Error in getCurriculumAction:", error);
+        return null;
+    }
 }

@@ -22,6 +22,7 @@ const GenerateQuizQuestionsInputSchema = z.object({
   subject: z.string().describe('The subject of the quiz questions.'),
   language: z.enum(['FR', 'EN']).describe('The language of the quiz questions.'),
   country: z.string().describe('The country for which to tailor the curriculum.'),
+  topics: z.optional(z.array(z.string())).describe('Optional list of specific topics to focus on for training quizzes.')
 });
 export type GenerateQuizQuestionsInput = z.infer<typeof GenerateQuizQuestionsInputSchema>;
 
@@ -46,6 +47,13 @@ Grade Level: {{{gradeLevel}}}
 Subject: {{{subject}}}
 Language: {{{language}}}
 Country: {{{country}}}
+{{#if topics}}
+The quiz should focus on the following topics:
+{{#each topics}}
+- {{{this}}}
+{{/each}}
+For training quizzes, the questions should be longer and more complex, like those found in a school assignment. For example, in mathematics, you can include word problems.
+{{/if}}
 
 Generate 10 quiz questions in the specified language. The questions should be appropriate for the given grade level, subject and country's curriculum.
 

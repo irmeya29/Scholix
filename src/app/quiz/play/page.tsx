@@ -16,6 +16,8 @@ type QuizPageProps = {
     subject?: string;
     source?: string;
     country?: string;
+    type?: string;
+    topics?: string;
   };
 };
 
@@ -35,7 +37,7 @@ function QuizLoading() {
 }
 
 export default function QuizPage({ searchParams }: QuizPageProps) {
-  const { lang, class: gradeLevel, subject, source, country } = searchParams;
+  const { lang, class: gradeLevel, subject, source, country, type, topics } = searchParams;
 
   if (source === 'offline') {
     return (
@@ -68,6 +70,10 @@ export default function QuizPage({ searchParams }: QuizPageProps) {
     language: lang === "FR" ? "FR" : "EN",
     country,
   };
+  
+  if (type === 'training' && topics) {
+    quizParams.topics = topics.split(',');
+  }
 
   return (
     <>
