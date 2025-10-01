@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useAuth } from "@/firebase";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
+} from "firebase/auth";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -49,6 +56,7 @@ const FacebookIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 export default function AuthForm() {
   const router = useRouter();
+  const auth = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -66,37 +74,71 @@ export default function AuthForm() {
 
   const onSignIn: SubmitHandler<SignInValues> = async (data) => {
     setIsLoading(true);
-    // Placeholder for actual sign-in logic
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    console.log("Sign In:", data);
-    toast({
-      title: "Connexion réussie!",
-      description: "Bienvenue à nouveau.",
-    });
-    router.push("/quiz");
-    setIsLoading(false);
+    try {
+      await signInWithEmailAndPassword(auth, data.email, data.password);
+      toast({
+        title: "Connexion réussie!",
+        description: "Bienvenue à nouveau.",
+      });
+      router.push("/quiz");
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Oh oh! Une erreur est survenue.",
+        description: error.message,
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const onSignUp: SubmitHandler<SignUpValues> = async (data) => {
     setIsLoading(true);
-    // Placeholder for actual sign-up logic
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    console.log("Sign Up:", data);
-    toast({
-      title: "Inscription réussie!",
-      description: "Votre compte a été créé.",
-    });
-    router.push("/quiz");
-    setIsLoading(false);
+    try {
+      await createUserWithEmailAndPassword(auth, data.email, data.password);
+      toast({
+        title: "Inscription réussie!",
+        description: "Votre compte a été créé.",
+      });
+      router.push("/quiz");
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Oh oh! Une erreur est survenue.",
+        description: error.message,
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
   
-  const onSocialLogin = (provider: string) => {
+  const onSocialLogin = async (providerName: string) => {
     setIsLoading(true);
-    // Placeholder
-    setTimeout(() => {
-        toast({ title: `Connexion avec ${provider}...`, description: "Redirection en cours."});
-        router.push("/quiz");
-    }, 1000);
+    try {
+      let provider;
+      if (providerName === 'Google') {
+        provider = new GoogleAuthProvider();
+      } else {
+        // Placeholder for other providers
+        toast({ title: `La connexion avec ${providerName} n'est pas encore implémentée.` });
+        setIsLoading(false);
+        return;
+      }
+      await signInWithPopup(auth, provider);
+      toast({ title: `Connexion avec ${providerName} réussie!` });
+      router.push("/quiz");
+    } catch (error: any) {
+        console.error(error);
+        toast({
+            variant: "destructive",
+            title: "Oh oh! Une erreur est survenue.",
+            description: error.message,
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   return (
