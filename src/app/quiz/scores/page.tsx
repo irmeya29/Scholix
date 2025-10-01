@@ -40,18 +40,24 @@ export default function ScoresPage() {
 
   useEffect(() => {
     async function fetchProgress() {
-      if (user) {
+      if (user && firestore) {
         const progressRef = doc(firestore, 'users', user.uid, 'progress', 'main');
-        const progressSnap = await getDoc(progressRef);
-        if (progressSnap.exists()) {
-          setProgress(progressSnap.data() as UserProgress);
-        } else {
-          // Initialize progress if it doesn't exist
-          const initialProgress = { score: 0, xp: 0, quizzesCompleted: 0 };
-          await setDoc(progressRef, initialProgress);
-          setProgress(initialProgress);
+        try {
+            const progressSnap = await getDoc(progressRef);
+            if (progressSnap.exists()) {
+              setProgress(progressSnap.data() as UserProgress);
+            } else {
+              // Initialize progress if it doesn't exist
+              const initialProgress = { score: 0, xp: 0, quizzesCompleted: 0 };
+              await setDoc(progressRef, initialProgress);
+              setProgress(initialProgress);
+            }
+        } catch (error) {
+            console.error("Error fetching user progress:", error);
         }
       }
+      // Always set loading to false after attempting to fetch,
+      // even if there's no user.
       setIsLoading(false);
     }
 
@@ -70,14 +76,21 @@ export default function ScoresPage() {
 
   if (!user) {
     return (
-      <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm p-8 text-center">
-          <h3 className="text-2xl font-bold tracking-tight">
-            Connectez-vous pour voir votre progression
-          </h3>
-          <p className="text-sm text-muted-foreground mt-2">
-            Vos scores, badges et succès seront affichés ici.
-          </p>
-      </div>
+      <>
+        <div className="flex items-center">
+          <h1 className="text-lg font-semibold md:text-2xl">Scores et Progression</h1>
+        </div>
+        <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm p-8 text-center">
+            <div className="flex flex-col items-center gap-2">
+                <h3 className="text-2xl font-bold tracking-tight">
+                    Connectez-vous pour voir votre progression
+                </h3>
+                <p className="text-sm text-muted-foreground mt-2">
+                    Vos scores, badges et succès seront affichés ici.
+                </p>
+            </div>
+        </div>
+      </>
     );
   }
   
