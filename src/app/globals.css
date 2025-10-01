@@ -11,7 +11,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 @layer base {
-  :root {
+  :root, .theme-scholix-light {
     --background: 199 53% 88%;
     --foreground: 204 10% 20%;
     --card: 199 53% 95%;
@@ -46,7 +46,8 @@ h1, h2, h3, h4, h5, h6 {
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
-  .dark {
+
+  .dark, .theme-scholix-dark {
     --background: 204 10% 10%;
     --foreground: 199 53% 88%;
     --card: 204 10% 15%;
@@ -79,6 +80,50 @@ h1, h2, h3, h4, h5, h6 {
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .theme-forest {
+    --background: 120 20% 96%;
+    --foreground: 120 15% 15%;
+    --card: 120 20% 100%;
+    --card-foreground: 120 15% 15%;
+    --popover: 120 20% 100%;
+    --popover-foreground: 120 15% 15%;
+    --primary: 140 60% 40%;
+    --primary-foreground: 140 60% 98%;
+    --secondary: 130 30% 90%;
+    --secondary-foreground: 130 30% 20%;
+    --muted: 130 30% 93%;
+    --muted-foreground: 130 15% 40%;
+    --accent: 40 80% 60%;
+    --accent-foreground: 40 80% 15%;
+    --destructive: 0 70% 55%;
+    --destructive-foreground: 0 70% 98%;
+    --border: 120 20% 85%;
+    --input: 120 20% 98%;
+    --ring: 140 60% 40%;
+  }
+
+  .theme-ocean {
+    --background: 210 30% 96%;
+    --foreground: 210 20% 15%;
+    --card: 210 30% 100%;
+    --card-foreground: 210 20% 15%;
+    --popover: 210 30% 100%;
+    --popover-foreground: 210 20% 15%;
+    --primary: 220 70% 55%;
+    --primary-foreground: 220 70% 98%;
+    --secondary: 200 40% 90%;
+    --secondary-foreground: 200 40% 20%;
+    --muted: 200 40% 93%;
+    --muted-foreground: 200 20% 40%;
+    --accent: 180 80% 50%;
+    --accent-foreground: 180 80% 15%;
+    --destructive: 0 70% 60%;
+    --destructive-foreground: 0 70% 98%;
+    --border: 210 30% 85%;
+    --input: 210 30% 98%;
+    --ring: 220 70% 55%;
   }
 }
 

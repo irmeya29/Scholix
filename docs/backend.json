@@ -26,6 +26,21 @@
         "preferredLanguage": {
           "type": "string",
           "description": "User's preferred language (FR or EN)."
+        },
+        "theme": {
+          "type": "string",
+          "description": "User's preferred visual theme (e.g., 'scholix-blue', 'scholix-dark').",
+          "default": "scholix-blue"
+        },
+        "soundsEnabled": {
+          "type": "boolean",
+          "description": "Whether the user has sounds enabled.",
+          "default": true
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Identifier for the user's chosen avatar.",
+          "default": "robot"
         }
       },
       "required": [

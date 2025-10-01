@@ -92,7 +92,10 @@ export default function AuthForm() {
       username: username || user.displayName || user.email?.split('@')[0],
       country: 'BF', // Default country
       gradeLevel: '',
-      preferredLanguage: 'FR'
+      preferredLanguage: 'FR',
+      theme: 'scholix-light',
+      soundsEnabled: true,
+      avatar: 'robot',
     };
     await setDoc(userRef, profileData);
   };
@@ -276,5 +279,3 @@ export default function AuthForm() {
     </Card>
   );
 }
-
-    
