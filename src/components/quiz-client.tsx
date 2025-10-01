@@ -25,6 +25,8 @@ import {
     AccordionTrigger,
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
+import { useUser, useFirestore } from "@/firebase";
+import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
 
 
 type QuizClientProps = {
@@ -34,6 +36,9 @@ type QuizClientProps = {
 
 export default function QuizClient({ initialQuestions, source }: QuizClientProps) {
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
+
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialQuestions || []);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [score, setScore] = useState(0);
@@ -43,6 +48,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const [explanation, setExplanation] = useState<string | null>(null);
   const [isExplanationLoading, setIsExplanationLoading] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
@@ -105,6 +111,51 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     setIsExplanationLoading(false);
     setMascotState(selectedAnswer === currentQuestion.correctAnswer ? 'happy' : 'sad');
   };
+  
+  useEffect(() => {
+    const saveProgress = async () => {
+      if (isFinished && user && firestore && !isSaving) {
+        setIsSaving(true);
+        const progressRef = doc(firestore, "users", user.uid, "progress", "main");
+        const quizHistoryRef = doc(firestore, `users/${user.uid}/quizHistory`, new Date().toISOString());
+
+        try {
+          await runTransaction(firestore, async (transaction) => {
+            const progressDoc = await transaction.get(progressRef);
+            
+            const currentScore = progressDoc.exists() ? progressDoc.data().score : 0;
+            const currentXp = progressDoc.exists() ? progressDoc.data().xp : 0;
+            const currentQuizzesCompleted = progressDoc.exists() ? progressDoc.data().quizzesCompleted : 0;
+
+            const newScore = currentScore + score;
+            const newXp = currentXp + (score * 10); // 10 XP per correct answer
+            const newQuizzesCompleted = currentQuizzesCompleted + 1;
+            
+            transaction.set(progressRef, {
+              score: newScore,
+              xp: newXp,
+              quizzesCompleted: newQuizzesCompleted,
+              lastUpdate: serverTimestamp()
+            }, { merge: true });
+
+            transaction.set(quizHistoryRef, {
+                questions,
+                score,
+                date: serverTimestamp()
+            });
+          });
+          toast({ title: "Progression sauvegardée!" });
+        } catch (e) {
+          console.error("Transaction failed: ", e);
+          toast({ variant: "destructive", title: "Erreur de sauvegarde", description: "Votre progression n'a pas pu être sauvegardée."})
+        } finally {
+            setIsSaving(false);
+        }
+      }
+    };
+
+    saveProgress();
+  }, [isFinished, user, firestore, score, questions, isSaving, toast]);
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
     return (
@@ -134,6 +185,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
           </CardDescription>
           <p className="text-5xl font-bold text-primary">{score} / {questions.length}</p>
           <p className="text-2xl font-semibold text-accent">{percentage}%</p>
+          {isSaving && <div className="flex items-center justify-center mt-2"><Loader2 className="mr-2 h-4 w-4 animate-spin"/>Sauvegarde de la progression...</div>}
         </CardHeader>
         <CardFooter className="flex-col sm:flex-row gap-4 justify-center">
             <Button onClick={handleRestart} size="lg">
