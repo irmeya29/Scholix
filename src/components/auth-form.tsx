@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -83,10 +84,18 @@ export default function AuthForm() {
       router.push("/quiz");
     } catch (error: any) {
       console.error(error);
+      let description = "Une erreur inconnue est survenue.";
+      if (error && error.code) {
+        if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+            description = "L'adresse e-mail ou le mot de passe est incorrect. Veuillez réessayer.";
+        } else {
+            description = error.message;
+        }
+      }
       toast({
         variant: "destructive",
         title: "Oh oh! Une erreur est survenue.",
-        description: error.message,
+        description,
       });
     } finally {
       setIsLoading(false);
@@ -104,10 +113,18 @@ export default function AuthForm() {
       router.push("/quiz");
     } catch (error: any) {
       console.error(error);
+      let description = "Une erreur inconnue est survenue.";
+       if (error && error.code) {
+        if (error.code === 'auth/email-already-in-use') {
+            description = "Cette adresse e-mail est déjà utilisée par un autre compte.";
+        } else {
+            description = error.message;
+        }
+      }
       toast({
         variant: "destructive",
         title: "Oh oh! Une erreur est survenue.",
-        description: error.message,
+        description,
       });
     } finally {
       setIsLoading(false);
