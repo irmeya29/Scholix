@@ -1,20 +1,35 @@
-import { Button } from "@/components/ui/button";
+import { TrainingWizard } from '@/components/training-wizard';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 
 export default function TrainingPage() {
   return (
     <>
       <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Entraînement / Révision</h1>
+        <h1 className="text-lg font-semibold md:text-2xl">
+          Entraînement / Révision
+        </h1>
       </div>
-      <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h3 className="text-2xl font-bold tracking-tight">
-            Bientôt disponible
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            La section d'entraînement et de révision est en cours de construction.
-          </p>
-        </div>
+      <div className="flex flex-1 items-start justify-center rounded-lg pt-4">
+        <Card className="w-full max-w-3xl shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-3xl font-headline">
+              Configurez votre séance d'entraînement
+            </CardTitle>
+            <CardDescription>
+              Suivez les étapes pour générer un quiz d'entraînement personnalisé
+              et approfondi.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TrainingWizard />
+          </CardContent>
+        </Card>
       </div>
     </>
   );
