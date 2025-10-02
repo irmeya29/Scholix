@@ -26,7 +26,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore } from "@/firebase";
-import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
+import { doc, runTransaction, serverTimestamp, collection, addDoc, getDoc } from "firebase/firestore";
 
 
 type QuizClientProps = {
@@ -117,15 +117,22 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       if (isFinished && user && firestore && !isSaving) {
         setIsSaving(true);
         const progressRef = doc(firestore, "users", user.uid, "progress", "main");
-        const quizHistoryRef = doc(firestore, `users/${user.uid}/quizHistory`, new Date().toISOString());
+        const quizHistoryCollectionRef = collection(firestore, `users/${user.uid}/quizHistory`);
 
         try {
           await runTransaction(firestore, async (transaction) => {
             const progressDoc = await transaction.get(progressRef);
             
-            const currentScore = progressDoc.exists() ? progressDoc.data().score : 0;
-            const currentXp = progressDoc.exists() ? progressDoc.data().xp : 0;
-            const currentQuizzesCompleted = progressDoc.exists() ? progressDoc.data().quizzesCompleted : 0;
+            let currentScore = 0;
+            let currentXp = 0;
+            let currentQuizzesCompleted = 0;
+
+            if (progressDoc.exists()) {
+                const data = progressDoc.data();
+                currentScore = data.score || 0;
+                currentXp = data.xp || 0;
+                currentQuizzesCompleted = data.quizzesCompleted || 0;
+            }
 
             const newScore = currentScore + score;
             const newXp = currentXp + (score * 10); // 10 XP per correct answer
@@ -138,7 +145,9 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
               lastUpdate: serverTimestamp()
             }, { merge: true });
 
-            transaction.set(quizHistoryRef, {
+            // Use addDoc within the transaction via transaction.set on a new doc ref
+            const newHistoryRef = doc(quizHistoryCollectionRef);
+            transaction.set(newHistoryRef, {
                 questions,
                 score,
                 date: serverTimestamp()
@@ -272,3 +281,5 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     </div>
   );
 }
+
+    
