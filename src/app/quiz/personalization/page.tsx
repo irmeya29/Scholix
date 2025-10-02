@@ -73,19 +73,24 @@ export default function PersonalizationPage() {
     },
   });
 
+  const watchedTheme = form.watch('theme');
+
   useEffect(() => {
     if (profileData) {
       form.reset(profileData);
-      document.body.className = profileData.theme || '';
     }
   }, [profileData, form]);
+
+  useEffect(() => {
+    // This effect runs only on the client side
+    document.body.className = watchedTheme || '';
+  }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
     if (!userProfileRef) return;
     setIsSubmitting(true);
     try {
       await setDoc(userProfileRef, data, { merge: true });
-      document.body.className = data.theme;
       toast({
         title: 'Profil mis à jour !',
         description: 'Vos informations ont été sauvegardées.',
@@ -240,7 +245,7 @@ export default function PersonalizationPage() {
                                     {themes.map((theme) => (
                                         <FormItem key={theme.value} className="flex-1">
                                             <FormControl>
-                                                <RadioGroupItem value={theme.value} className="sr-only" />
+                                                <RadioGroupItem value={theme.value} id={theme.value} className="sr-only" />
                                             </FormControl>
                                             <Label
                                                 htmlFor={theme.value}
@@ -275,7 +280,7 @@ export default function PersonalizationPage() {
                                     {avatars.map((avatar) => (
                                         <FormItem key={avatar.value}>
                                             <FormControl>
-                                                <RadioGroupItem value={avatar.value} className="sr-only" />
+                                                <RadioGroupItem value={avatar.value} id={avatar.value} className="sr-only" />
                                             </FormControl>
                                             <Label
                                                 htmlFor={avatar.value}
@@ -352,3 +357,5 @@ export default function PersonalizationPage() {
     </>
   );
 }
+
+    

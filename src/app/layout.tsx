@@ -26,7 +26,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
-      <body className="font-body antialiased">
+      <body>
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>
@@ -35,3 +35,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+    
