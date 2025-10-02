@@ -82,8 +82,10 @@ export default function PersonalizationPage() {
   }, [profileData, form]);
 
   useEffect(() => {
-    // This effect runs only on the client side
-    document.body.className = watchedTheme || '';
+    // This effect runs only on the client side, after hydration.
+    // It applies the theme class to the body element.
+    document.body.className = '';
+    document.body.classList.add(watchedTheme);
   }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
