@@ -26,8 +26,9 @@ import {
     AccordionTrigger,
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
 import { doc } from 'firebase/firestore';
+import { useDoc } from '@/firebase/firestore/use-doc';
 import { useSound } from "@/hooks/use-sound";
 
 type QuizClientProps = {
@@ -133,7 +134,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
   useEffect(() => {
     const saveProgress = async () => {
-      if (isFinished && user && questions.length > 0 && !isSaving) {
+      if (isFinished && user && questions.length > 0 && source === 'online' && !isSaving) {
         setIsSaving(true);
         const result = await updateUserProgressAction({
             userId: user.uid,
@@ -155,7 +156,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       saveProgress();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, score]);
+  }, [isFinished, user, score, questions, source]);
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
     return (
@@ -272,3 +273,5 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     </div>
   );
 }
+
+    
