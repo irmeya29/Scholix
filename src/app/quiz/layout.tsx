@@ -1,3 +1,6 @@
+// src/app/quiz/layout.tsx
+'use client';
+
 import Link from 'next/link';
 import {
   Bell,
@@ -7,22 +10,14 @@ import {
   Home,
   LineChart,
   Menu,
-  Package,
-  Package2,
   Settings,
-  Star,
-  Users,
+  User as UserIcon,
 } from 'lucide-react';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
-import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +28,61 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ScholixLogo } from '@/components/icons/logo';
+import { Mascot } from '@/components/icons/mascot';
+import { HelpDialog } from '@/components/help-dialog';
+
+interface UserProfile {
+  username?: string;
+  avatar?: string;
+}
+
+function UserProfileDisplay() {
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: profile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+  if (isUserLoading || isProfileLoading) {
+    return (
+      <Button variant="secondary" size="icon" className="rounded-full">
+        <CircleUser className="h-5 w-5" />
+      </Button>
+    );
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary" size="icon" className="rounded-full">
+          <Avatar className="h-8 w-8">
+            {profile?.avatar === 'robot' ? (
+                <Mascot state="idle" />
+            ) : (
+                <AvatarFallback><UserIcon className="h-5 w-5" /></AvatarFallback>
+            )}
+          </Avatar>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>{profile?.username || 'Mon Compte'}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+            <Link href="/quiz/personalization">Paramètres</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem>Support</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/">Se déconnecter</Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export default function DashboardLayout({
   children,
@@ -51,7 +101,7 @@ export default function DashboardLayout({
       <div className="hidden border-r bg-muted/40 md:block">
         <div className="flex h-full max-h-screen flex-col gap-2">
           <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
-            <Link href="/" className="flex items-center gap-2 font-semibold">
+            <Link href="/quiz" className="flex items-center gap-2 font-semibold">
               <ScholixLogo className="h-8 w-8 text-primary" />
               <span className="">Scholix</span>
             </Link>
@@ -75,19 +125,7 @@ export default function DashboardLayout({
             </nav>
           </div>
           <div className="mt-auto p-4">
-            <Card x-chunk="dashboard-02-chunk-0">
-              <CardHeader className="p-2 pt-0 md:p-4">
-                <CardTitle>Besoin d'aide?</CardTitle>
-                <CardDescription>
-                  Consultez notre documentation ou contactez le support.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
-                <Button size="sm" className="w-full">
-                  Aide
-                </Button>
-              </CardContent>
-            </Card>
+            <HelpDialog />
           </div>
         </div>
       </div>
@@ -125,43 +163,14 @@ export default function DashboardLayout({
                 ))}
               </nav>
               <div className="mt-auto">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Besoin d'aide?</CardTitle>
-                    <CardDescription>
-                      Consultez notre documentation ou contactez le support.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <Button size="sm" className="w-full">
-                      Aide
-                    </Button>
-                  </CardContent>
-                </Card>
+                <HelpDialog />
               </div>
             </SheetContent>
           </Sheet>
           <div className="w-full flex-1">
             {/* Can add a search bar here if needed */}
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="icon" className="rounded-full">
-                <CircleUser className="h-5 w-5" />
-                <span className="sr-only">Toggle user menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>Paramètres</DropdownMenuItem>
-              <DropdownMenuItem>Support</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/">Se déconnecter</Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <UserProfileDisplay />
         </header>
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
           {children}

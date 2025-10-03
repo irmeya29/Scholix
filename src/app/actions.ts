@@ -63,9 +63,14 @@ export async function updateUserProgressAction({ userId, score, questions }: Upd
             
             const currentData = userDoc.data() || {};
             
-            const newScore = (currentData.score || 0) + score;
-            const newXp = (currentData.xp || 0) + (score * 10); // 10 XP per correct answer
-            const newQuizzesCompleted = (currentData.quizzesCompleted || 0) + 1;
+            // Ensure fields exist before incrementing
+            const currentScore = typeof currentData.score === 'number' ? currentData.score : 0;
+            const currentXp = typeof currentData.xp === 'number' ? currentData.xp : 0;
+            const currentQuizzesCompleted = typeof currentData.quizzesCompleted === 'number' ? currentData.quizzesCompleted : 0;
+
+            const newScore = currentScore + score;
+            const newXp = currentXp + (score * 10); // 10 XP per correct answer
+            const newQuizzesCompleted = currentQuizzesCompleted + 1;
 
             transaction.update(userRef, {
                 score: newScore,

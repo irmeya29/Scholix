@@ -149,9 +149,11 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       }
     };
 
-    saveProgress();
+    if (isFinished) {
+      saveProgress();
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, score, questions]);
+  }, [isFinished, user, score]);
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
     return (
