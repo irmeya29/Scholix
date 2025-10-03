@@ -29,7 +29,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
 import { doc } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
-import { useSound } from "@/hooks/use-sound";
 
 type QuizClientProps = {
   initialQuestions?: QuizQuestion[];
@@ -63,9 +62,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const [isClient, setIsClient] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const playCorrectSound = useSound('/sounds/correct-answer.mp3');
-  const playWrongSound = useSound('/sounds/wrong-answer.mp3');
-
   useEffect(() => {
     setIsClient(true);
     if (source === 'offline') {
@@ -92,11 +88,15 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     if (selectedAnswer === currentQuestion.correctAnswer) {
       setScore(score + 1);
       setMascotState("happy");
-      if (userProfile?.soundsEnabled) playCorrectSound();
+      if (userProfile?.soundsEnabled) {
+        new Audio('/sounds/correct-answer.mp3').play();
+      }
       toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" })
     } else {
       setMascotState("sad");
-      if (userProfile?.soundsEnabled) playWrongSound();
+      if (userProfile?.soundsEnabled) {
+        new Audio('/sounds/wrong-answer.mp3').play();
+      }
       toast({ title: "Mauvaise réponse...", variant: "destructive" })
     }
   };
@@ -273,5 +273,3 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     </div>
   );
 }
-
-    
