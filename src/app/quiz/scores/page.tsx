@@ -1,10 +1,9 @@
 'use client';
 
-import { useUser } from '@/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Award, Star, Shield, Trophy } from 'lucide-react';
 import { ScholixLogo } from '@/components/icons/logo';
@@ -35,38 +34,17 @@ const getLevel = (xp: number) => {
 export default function ScoresPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const [progress, setProgress] = useState<UserProgress | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  
+  const userRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
 
-  useEffect(() => {
-    async function fetchProgress() {
-      if (user && firestore) {
-        const progressRef = doc(firestore, 'users', user.uid, 'progress', 'main');
-        try {
-            const progressSnap = await getDoc(progressRef);
-            if (progressSnap.exists()) {
-              setProgress(progressSnap.data() as UserProgress);
-            } else {
-              // Initialize progress if it doesn't exist
-              const initialProgress = { score: 0, xp: 0, quizzesCompleted: 0 };
-              await setDoc(progressRef, initialProgress);
-              setProgress(initialProgress);
-            }
-        } catch (error) {
-            console.error("Error fetching user progress:", error);
-        }
-      }
-      // Always set loading to false after attempting to fetch,
-      // even if there's no user.
-      setIsLoading(false);
-    }
+  const { data: progress, isLoading: isProgressLoading } = useDoc<UserProgress>(userRef);
 
-    if (!isUserLoading) {
-      fetchProgress();
-    }
-  }, [user, isUserLoading, firestore]);
+  const isLoading = isUserLoading || isProgressLoading;
 
-  if (isLoading || isUserLoading) {
+  if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />

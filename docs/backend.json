@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents a user profile within the Scholix application.",
+      "description": "Represents a user profile within the Scholix application, including their progress.",
       "properties": {
         "email": {
           "type": "string",
@@ -41,30 +41,21 @@
           "type": "string",
           "description": "Identifier for the user's chosen avatar.",
           "default": "robot"
-        }
-      },
-      "required": [
-        "email",
-        "username"
-      ]
-    },
-    "UserProgress": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "UserProgress",
-      "type": "object",
-      "description": "Tracks a user's overall progress, including score, XP, and badges.",
-      "properties": {
+        },
         "score": {
           "type": "number",
-          "description": "Total cumulative score from all quizzes."
+          "description": "Total cumulative score from all quizzes.",
+          "default": 0
         },
         "xp": {
           "type": "number",
-          "description": "Experience points earned by the user."
+          "description": "Experience points earned by the user.",
+          "default": 0
         },
         "quizzesCompleted": {
           "type": "number",
-          "description": "Total number of quizzes the user has completed."
+          "description": "Total number of quizzes the user has completed.",
+          "default": 0
         },
         "lastUpdate": {
             "type": "string",
@@ -72,7 +63,10 @@
             "description": "Timestamp of the last progress update."
         }
       },
-      "required": ["score", "xp", "quizzesCompleted"]
+      "required": [
+        "email",
+        "username"
+      ]
     },
     "QuizHistory": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -113,23 +107,7 @@
           "schema": {
             "$ref": "#/entities/UserProfile"
           },
-          "description": "Stores user profile information. Path-based ownership ensures only the user can modify their profile.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/progress/main",
-        "definition": {
-          "entityName": "UserProgress",
-          "schema": {
-            "$ref": "#/entities/UserProgress"
-          },
-          "description": "Stores the main progress document for a user. It's a single document per user.",
+          "description": "Stores user profile information and progress. Path-based ownership ensures only the user can modify their profile.",
           "params": [
             {
               "name": "userId",

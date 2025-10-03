@@ -27,7 +27,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore } from "@/firebase";
-import { doc, runTransaction, serverTimestamp, collection, addDoc } from "firebase/firestore";
+import { doc, runTransaction, serverTimestamp, collection } from "firebase/firestore";
 
 
 type QuizClientProps = {
@@ -117,37 +117,35 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     const saveProgress = async () => {
       if (isFinished && user && firestore && !isSaving && questions.length > 0) {
         setIsSaving(true);
-        const progressRef = doc(firestore, "users", user.uid, "progress", "main");
+        const userRef = doc(firestore, "users", user.uid);
         const quizHistoryCollectionRef = collection(firestore, `users/${user.uid}/quizHistory`);
 
         try {
           await runTransaction(firestore, async (transaction) => {
-            const progressDoc = await transaction.get(progressRef);
+            const userDoc = await transaction.get(userRef);
             
-            let currentScore = 0;
-            let currentXp = 0;
-            let currentQuizzesCompleted = 0;
-
-            if (progressDoc.exists()) {
-                const data = progressDoc.data();
-                currentScore = data.score || 0;
-                currentXp = data.xp || 0;
-                currentQuizzesCompleted = data.quizzesCompleted || 0;
+            if (!userDoc.exists()) {
+              throw new Error("User document does not exist!");
             }
+
+            const userData = userDoc.data();
+            const currentScore = userData.score || 0;
+            const currentXp = userData.xp || 0;
+            const currentQuizzesCompleted = userData.quizzesCompleted || 0;
 
             const newScore = currentScore + score;
             const newXp = currentXp + (score * 10); // 10 XP per correct answer
             const newQuizzesCompleted = currentQuizzesCompleted + 1;
             
-            // Set (create or overwrite) the progress document
-            transaction.set(progressRef, {
+            // Update the user document with new progress
+            transaction.update(userRef, {
               score: newScore,
               xp: newXp,
               quizzesCompleted: newQuizzesCompleted,
               lastUpdate: serverTimestamp()
             });
 
-            // Create a new document in the quizHistory collection
+            // Create a new document in the quizHistory subcollection
             const newHistoryRef = doc(quizHistoryCollectionRef);
             transaction.set(newHistoryRef, {
                 questions,
