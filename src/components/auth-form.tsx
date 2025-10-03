@@ -14,7 +14,7 @@ import {
   signInWithPopup,
   UserCredential,
 } from "firebase/auth";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -93,12 +93,13 @@ export default function AuthForm() {
       country: 'BF', // Default country
       gradeLevel: '',
       preferredLanguage: 'FR',
-      theme: 'scholix-light',
+      theme: 'theme-scholix-light',
       soundsEnabled: true,
       avatar: 'robot',
       score: 0,
       xp: 0,
       quizzesCompleted: 0,
+      lastUpdate: serverTimestamp(),
     };
     await setDoc(userRef, profileData);
   };

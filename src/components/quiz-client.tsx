@@ -26,19 +26,30 @@ import {
     AccordionTrigger,
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useFirestore } from "@/firebase";
-import { doc, runTransaction, serverTimestamp, collection } from "firebase/firestore";
-
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc, runTransaction, serverTimestamp, collection, increment } from "firebase/firestore";
+import { useSound } from "@/hooks/use-sound";
 
 type QuizClientProps = {
   initialQuestions?: QuizQuestion[];
   source: 'online' | 'offline';
 };
 
+interface UserProfile {
+    soundsEnabled?: boolean;
+}
+
 export default function QuizClient({ initialQuestions, source }: QuizClientProps) {
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
 
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialQuestions || []);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -50,6 +61,9 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const [isExplanationLoading, setIsExplanationLoading] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  const playCorrectSound = useSound('/sounds/correct-answer.mp3');
+  const playWrongSound = useSound('/sounds/wrong-answer.mp3');
 
   useEffect(() => {
     setIsClient(true);
@@ -77,9 +91,11 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     if (selectedAnswer === currentQuestion.correctAnswer) {
       setScore(score + 1);
       setMascotState("happy");
+      if (userProfile?.soundsEnabled) playCorrectSound();
       toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" })
     } else {
       setMascotState("sad");
+      if (userProfile?.soundsEnabled) playWrongSound();
       toast({ title: "Mauvaise réponse...", variant: "destructive" })
     }
   };
@@ -121,41 +137,30 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         const quizHistoryCollectionRef = collection(firestore, `users/${user.uid}/quizHistory`);
 
         try {
-          await runTransaction(firestore, async (transaction) => {
-            const userDoc = await transaction.get(userRef);
-            
-            if (!userDoc.exists()) {
-              throw new Error("User document does not exist! Cannot save progress.");
-            }
+            await runTransaction(firestore, async (transaction) => {
+                // We don't need to get the user doc first with increment
+                // It handles non-existent fields gracefully.
 
-            const userData = userDoc.data();
-            // Use 0 as a fallback if the fields don't exist
-            const currentScore = userData.score || 0;
-            const currentXp = userData.xp || 0;
-            const currentQuizzesCompleted = userData.quizzesCompleted || 0;
-
-            const newScore = currentScore + score;
-            const newXp = currentXp + (score * 10); // 10 XP per correct answer
-            const newQuizzesCompleted = currentQuizzesCompleted + 1;
-            
-            transaction.update(userRef, {
-              score: newScore,
-              xp: newXp,
-              quizzesCompleted: newQuizzesCompleted,
-              lastUpdate: serverTimestamp()
+                // 1. Update user's main progression stats
+                transaction.update(userRef, {
+                    score: increment(score),
+                    xp: increment(score * 10),
+                    quizzesCompleted: increment(1),
+                    lastUpdate: serverTimestamp()
+                });
+    
+                // 2. Create a new entry in the quiz history subcollection
+                const newHistoryRef = doc(quizHistoryCollectionRef); // Create a new ref with a unique ID
+                transaction.set(newHistoryRef, {
+                    questions,
+                    score,
+                    date: serverTimestamp()
+                });
             });
-
-            const newHistoryRef = doc(quizHistoryCollectionRef);
-            transaction.set(newHistoryRef, {
-                questions,
-                score,
-                date: serverTimestamp()
-            });
-          });
-          toast({ title: "Progression sauvegardée!" });
+            toast({ title: "Progression sauvegardée!" });
         } catch (e) {
-          console.error("Transaction failed: ", e);
-          toast({ variant: "destructive", title: "Erreur de sauvegarde", description: "Votre progression n'a pas pu être sauvegardée."})
+            console.error("Transaction failed: ", e);
+            toast({ variant: "destructive", title: "Erreur de sauvegarde", description: "Votre progression n'a pas pu être sauvegardée."});
         } finally {
             setIsSaving(false);
         }
@@ -163,7 +168,8 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     };
 
     saveProgress();
-  }, [isFinished, user, firestore, score, questions, isSaving, toast]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFinished, user, firestore, score, questions, isSaving]);
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
     return (
