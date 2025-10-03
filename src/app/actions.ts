@@ -8,7 +8,7 @@ import type { QuizQuestion } from "@/lib/types";
 
 // IMPORTANT: Do not import from the barrel file `@/firebase`, it will cause a circular dependency.
 import { initializeFirebase } from '@/firebase/index';
-import { runTransaction, doc, collection, serverTimestamp } from "firebase/firestore";
+import { runTransaction, doc, collection, serverTimestamp, increment } from "firebase/firestore";
 
 /**
  * Generates a full quiz with multiple-choice options.
@@ -59,26 +59,15 @@ export async function updateUserProgressAction({ userId, score, questions }: Upd
         const quizHistoryCollectionRef = collection(firestore, `users/${userId}/quizHistory`);
 
         await runTransaction(firestore, async (transaction) => {
-            const userDoc = await transaction.get(userRef);
-            
-            const currentData = userDoc.data() || {};
-            
-            // Ensure fields exist before incrementing
-            const currentScore = typeof currentData.score === 'number' ? currentData.score : 0;
-            const currentXp = typeof currentData.xp === 'number' ? currentData.xp : 0;
-            const currentQuizzesCompleted = typeof currentData.quizzesCompleted === 'number' ? currentData.quizzesCompleted : 0;
-
-            const newScore = currentScore + score;
-            const newXp = currentXp + (score * 10); // 10 XP per correct answer
-            const newQuizzesCompleted = currentQuizzesCompleted + 1;
-
+            // Atomically update the user's progress using increment
             transaction.update(userRef, {
-                score: newScore,
-                xp: newXp,
-                quizzesCompleted: newQuizzesCompleted,
+                score: increment(score),
+                xp: increment(score * 10), // 10 XP per correct answer
+                quizzesCompleted: increment(1),
                 lastUpdate: serverTimestamp()
             });
 
+            // Create a new document for the quiz history
             const newHistoryRef = doc(quizHistoryCollectionRef);
             transaction.set(newHistoryRef, {
                 questions,

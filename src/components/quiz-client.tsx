@@ -119,6 +119,8 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const handleGetExplanation = async () => {
     if (!isAnswered) return;
     setIsExplanationLoading(true);
+    // Keep the mascot's happy/sad state while thinking
+    const currentMascotState = selectedAnswer === currentQuestion.correctAnswer ? 'happy' : 'sad';
     setMascotState("thinking");
     const result = await getExplanationAction({
       question: currentQuestion.question,
@@ -126,7 +128,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     });
     setExplanation(result);
     setIsExplanationLoading(false);
-    setMascotState(selectedAnswer === currentQuestion.correctAnswer ? 'happy' : 'sad');
+    setMascotState(currentMascotState);
   };
   
   useEffect(() => {
@@ -143,7 +145,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             toast({ title: "Progression sauvegardée!" });
         } else {
             console.error("Save progress failed:", result.error);
-            toast({ variant: "destructive", title: "Erreur de sauvegarde", description: "Votre progression n'a pas pu être sauvegardée."});
+            toast({ variant: "destructive", title: "Erreur de sauvegarde", description: result.error || "Votre progression n'a pas pu être sauvegardée."});
         }
         setIsSaving(false);
       }

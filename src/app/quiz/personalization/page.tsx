@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -84,15 +84,17 @@ export default function PersonalizationPage() {
   useEffect(() => {
     // This effect runs only on the client side, after hydration.
     // It applies the theme class to the body element.
-    document.body.className = '';
-    document.body.classList.add(watchedTheme);
+    if (typeof window !== 'undefined') {
+        document.body.className = '';
+        document.body.classList.add(watchedTheme);
+    }
   }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
     if (!userProfileRef) return;
     setIsSubmitting(true);
     try {
-      await setDoc(userProfileRef, data, { merge: true });
+      await updateDoc(userProfileRef, data);
       toast({
         title: 'Profil mis à jour !',
         description: 'Vos informations ont été sauvegardées.',
