@@ -73,7 +73,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         localStorage.setItem("lastQuiz", JSON.stringify(initialQuestions));
     }
   }, [source, initialQuestions]);
-
+  
   const currentQuestion = useMemo(() => questions[currentQuestionIndex], [questions, currentQuestionIndex]);
   const isFinished = currentQuestionIndex >= questions.length;
 
@@ -85,21 +85,36 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const handleCheckAnswer = () => {
     if (!selectedAnswer) return;
     setIsAnswered(true);
-    if (selectedAnswer === currentQuestion.correctAnswer) {
-      setScore(score + 1);
-      setMascotState("happy");
-      if (userProfile?.soundsEnabled) {
-        new Audio('/sounds/correct-answer.mp3').play();
-      }
-      toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" })
-    } else {
-      setMascotState("sad");
-      if (userProfile?.soundsEnabled) {
-        new Audio('/sounds/wrong-answer.mp3').play();
-      }
-      toast({ title: "Mauvaise réponse...", variant: "destructive" })
-    }
   };
+  
+  // This useEffect triggers sounds and state changes AFTER the answer is checked.
+  useEffect(() => {
+    if (isAnswered) {
+      if (selectedAnswer === currentQuestion.correctAnswer) {
+        setScore(score + 1);
+        setMascotState("happy");
+        if (userProfile?.soundsEnabled) {
+          try {
+             new Audio('/sounds/correct-answer.mp3').play();
+          } catch (e) {
+            console.error("Failed to play correct answer sound", e);
+          }
+        }
+        toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
+      } else {
+        setMascotState("sad");
+        if (userProfile?.soundsEnabled) {
+            try {
+                new Audio('/sounds/wrong-answer.mp3').play();
+            } catch(e) {
+                console.error("Failed to play wrong answer sound", e);
+            }
+        }
+        toast({ title: "Mauvaise réponse...", variant: "destructive" });
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAnswered]);
 
   const handleNextQuestion = () => {
     setCurrentQuestionIndex(currentQuestionIndex + 1);
@@ -120,7 +135,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const handleGetExplanation = async () => {
     if (!isAnswered) return;
     setIsExplanationLoading(true);
-    // Keep the mascot's happy/sad state while thinking
     const currentMascotState = selectedAnswer === currentQuestion.correctAnswer ? 'happy' : 'sad';
     setMascotState("thinking");
     const result = await getExplanationAction({

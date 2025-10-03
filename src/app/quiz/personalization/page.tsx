@@ -82,19 +82,27 @@ export default function PersonalizationPage() {
   }, [profileData, form]);
 
   useEffect(() => {
-    // This effect runs only on the client side, after hydration.
-    // It applies the theme class to the body element.
     if (typeof window !== 'undefined') {
         document.body.className = '';
-        document.body.classList.add(watchedTheme);
+        document.body.classList.add(watchedTheme || 'theme-scholix-light');
     }
   }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
-    if (!userProfileRef) return;
+    // Re-check for firestore and user on submit, and re-create doc ref.
+    if (!firestore || !user) {
+        toast({
+            variant: 'destructive',
+            title: 'Erreur',
+            description: "Impossible de se connecter à la base de données. Veuillez réessayer.",
+        });
+        return;
+    }
+    const safeUserProfileRef = doc(firestore, 'users', user.uid);
+
     setIsSubmitting(true);
     try {
-      await updateDoc(userProfileRef, data);
+      await updateDoc(safeUserProfileRef, data);
       toast({
         title: 'Profil mis à jour !',
         description: 'Vos informations ont été sauvegardées.',
