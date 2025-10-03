@@ -272,5 +272,3 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     </div>
   );
 }
-
-    
