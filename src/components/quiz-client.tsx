@@ -134,7 +134,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
   useEffect(() => {
     const saveProgress = async () => {
-      if (isFinished && user && firestore && !isSaving && questions.length > 0) {
+      if (isFinished && user && firestore && !isSaving && questions.length > 0 && score > 0) {
         setIsSaving(true);
         const userRef = doc(firestore, "users", user.uid);
         const quizHistoryCollectionRef = collection(firestore, `users/${user.uid}/quizHistory`);
@@ -143,18 +143,12 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             await runTransaction(firestore, async (transaction) => {
                 const userDoc = await transaction.get(userRef);
                 
-                if (!userDoc.exists()) {
-                    throw new Error("User document does not exist!");
-                }
-
-                const userData = userDoc.data();
+                const currentData = userDoc.data();
                 
-                // Calculate new values safely, defaulting to 0 if fields are missing
-                const newScore = (userData.score || 0) + score;
-                const newXp = (userData.xp || 0) + (score * 10);
-                const newQuizzesCompleted = (userData.quizzesCompleted || 0) + 1;
+                const newScore = (currentData?.score || 0) + score;
+                const newXp = (currentData?.xp || 0) + (score * 10);
+                const newQuizzesCompleted = (currentData?.quizzesCompleted || 0) + 1;
 
-                // 1. Update user's main progression stats
                 transaction.update(userRef, {
                     score: newScore,
                     xp: newXp,
@@ -162,7 +156,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
                     lastUpdate: serverTimestamp()
                 });
     
-                // 2. Create a new entry in the quiz history subcollection
                 const newHistoryRef = doc(quizHistoryCollectionRef);
                 transaction.set(newHistoryRef, {
                     questions,
@@ -299,5 +292,3 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     </div>
   );
 }
-
-    
