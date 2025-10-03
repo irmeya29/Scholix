@@ -138,13 +138,10 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
 
         try {
             await runTransaction(firestore, async (transaction) => {
-                // We don't need to get the user doc first with increment
-                // It handles non-existent fields gracefully.
-
-                // 1. Update user's main progression stats
+                // 1. Update user's main progression stats using atomic increments
                 transaction.update(userRef, {
                     score: increment(score),
-                    xp: increment(score * 10),
+                    xp: increment(score * 10), // Example: 10 XP per correct answer
                     quizzesCompleted: increment(1),
                     lastUpdate: serverTimestamp()
                 });

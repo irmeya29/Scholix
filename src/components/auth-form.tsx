@@ -81,16 +81,15 @@ export default function AuthForm() {
     const user = userCred.user;
     const userRef = doc(firestore, "users", user.uid);
 
-    // For social logins, check if a profile already exists to avoid overwriting it
     const docSnap = await getDoc(userRef);
     if (docSnap.exists()) {
-        return; // Profile already exists, do nothing
+        return; 
     }
 
     const profileData = {
       email: user.email,
       username: username || user.displayName || user.email?.split('@')[0],
-      country: 'BF', // Default country
+      country: 'BF',
       gradeLevel: '',
       preferredLanguage: 'FR',
       theme: 'theme-scholix-light',
