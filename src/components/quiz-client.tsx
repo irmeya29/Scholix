@@ -27,7 +27,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore } from "@/firebase";
-import { doc, runTransaction, serverTimestamp, collection, addDoc, getDoc } from "firebase/firestore";
+import { doc, runTransaction, serverTimestamp, collection, addDoc } from "firebase/firestore";
 
 
 type QuizClientProps = {
@@ -115,7 +115,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
   useEffect(() => {
     const saveProgress = async () => {
-      if (isFinished && user && firestore && !isSaving) {
+      if (isFinished && user && firestore && !isSaving && questions.length > 0) {
         setIsSaving(true);
         const progressRef = doc(firestore, "users", user.uid, "progress", "main");
         const quizHistoryCollectionRef = collection(firestore, `users/${user.uid}/quizHistory`);
@@ -146,7 +146,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
               lastUpdate: serverTimestamp()
             }, { merge: true });
 
-            // Use addDoc within the transaction via transaction.set on a new doc ref
             const newHistoryRef = doc(quizHistoryCollectionRef);
             transaction.set(newHistoryRef, {
                 questions,
@@ -182,7 +181,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   }
 
   if (isFinished) {
-    const percentage = Math.round((score / questions.length) * 100);
+    const percentage = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
     return (
       <Card className="w-full max-w-2xl mx-auto text-center shadow-xl">
         <CardHeader>
@@ -282,5 +281,3 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     </div>
   );
 }
-
-    
