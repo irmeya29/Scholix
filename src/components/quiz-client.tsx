@@ -139,13 +139,15 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             const newXp = currentXp + (score * 10); // 10 XP per correct answer
             const newQuizzesCompleted = currentQuizzesCompleted + 1;
             
+            // Set (create or overwrite) the progress document
             transaction.set(progressRef, {
               score: newScore,
               xp: newXp,
               quizzesCompleted: newQuizzesCompleted,
               lastUpdate: serverTimestamp()
-            }, { merge: true });
+            });
 
+            // Create a new document in the quizHistory collection
             const newHistoryRef = doc(quizHistoryCollectionRef);
             transaction.set(newHistoryRef, {
                 questions,
