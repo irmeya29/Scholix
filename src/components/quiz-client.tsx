@@ -125,13 +125,11 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             const userDoc = await transaction.get(userRef);
             
             if (!userDoc.exists()) {
-              // Although the profile should exist, this is a safeguard.
-              // We'll update the logic to create if not exists during signup/login.
-              // For now, we'll throw an error to see if we hit this case.
               throw new Error("User document does not exist! Cannot save progress.");
             }
 
             const userData = userDoc.data();
+            // Use 0 as a fallback if the fields don't exist
             const currentScore = userData.score || 0;
             const currentXp = userData.xp || 0;
             const currentQuizzesCompleted = userData.quizzesCompleted || 0;
@@ -140,7 +138,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             const newXp = currentXp + (score * 10); // 10 XP per correct answer
             const newQuizzesCompleted = currentQuizzesCompleted + 1;
             
-            // Update the user document with new progress
             transaction.update(userRef, {
               score: newScore,
               xp: newXp,
@@ -148,7 +145,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
               lastUpdate: serverTimestamp()
             });
 
-            // Create a new document in the quizHistory subcollection
             const newHistoryRef = doc(quizHistoryCollectionRef);
             transaction.set(newHistoryRef, {
                 questions,

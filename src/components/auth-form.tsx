@@ -96,6 +96,9 @@ export default function AuthForm() {
       theme: 'scholix-light',
       soundsEnabled: true,
       avatar: 'robot',
+      score: 0,
+      xp: 0,
+      quizzesCompleted: 0,
     };
     await setDoc(userRef, profileData);
   };
