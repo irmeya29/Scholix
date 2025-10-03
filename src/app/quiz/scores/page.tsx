@@ -9,10 +9,11 @@ import { Award, Star, Shield, Trophy } from 'lucide-react';
 import { ScholixLogo } from '@/components/icons/logo';
 import { Loader2 } from 'lucide-react';
 
-interface UserProgress {
+interface UserProfile {
   score: number;
   xp: number;
   quizzesCompleted: number;
+  username: string;
 }
 
 const LEVEL_THRESHOLDS = {
@@ -40,9 +41,9 @@ export default function ScoresPage() {
     return doc(firestore, 'users', user.uid);
   }, [firestore, user]);
 
-  const { data: progress, isLoading: isProgressLoading } = useDoc<UserProgress>(userRef);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userRef);
 
-  const isLoading = isUserLoading || isProgressLoading;
+  const isLoading = isUserLoading || isProfileLoading;
 
   if (isLoading) {
     return (
@@ -72,9 +73,9 @@ export default function ScoresPage() {
     );
   }
   
-  const currentLevel = getLevel(progress?.xp ?? 0);
+  const currentLevel = getLevel(userProfile?.xp ?? 0);
   const nextLevelXp = 
-      currentLevel.name === 'Diamant' ? progress?.xp :
+      currentLevel.name === 'Diamant' ? userProfile?.xp :
       currentLevel.name === 'Platine' ? LEVEL_THRESHOLDS.diamond :
       currentLevel.name === 'Or' ? LEVEL_THRESHOLDS.platinum :
       currentLevel.name === 'Argent' ? LEVEL_THRESHOLDS.gold :
@@ -86,13 +87,13 @@ export default function ScoresPage() {
       currentLevel.name === 'Argent' ? LEVEL_THRESHOLDS.silver :
       LEVEL_THRESHOLDS.bronze;
       
-  const levelProgress = nextLevelXp && progress?.xp ? ((progress.xp - xpForCurrentLevel) / (nextLevelXp - xpForCurrentLevel)) * 100 : 0;
+  const levelProgress = nextLevelXp && userProfile?.xp ? ((userProfile.xp - xpForCurrentLevel) / (nextLevelXp - xpForCurrentLevel)) * 100 : 0;
 
 
   return (
     <>
       <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Scores et Progression</h1>
+        <h1 className="text-lg font-semibold md:text-2xl">Scores et Progression de {userProfile?.username || 'l\'utilisateur'}</h1>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card className="shadow-lg">
@@ -101,7 +102,7 @@ export default function ScoresPage() {
             <Star className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{progress?.score ?? 0}</div>
+            <div className="text-2xl font-bold">{userProfile?.score ?? 0}</div>
             <p className="text-xs text-muted-foreground">
               Total des bonnes réponses
             </p>
@@ -113,7 +114,7 @@ export default function ScoresPage() {
             <Award className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{progress?.xp ?? 0}</div>
+            <div className="text-2xl font-bold">{userProfile?.xp ?? 0}</div>
             <p className="text-xs text-muted-foreground">
               Continuez pour monter de niveau !
             </p>
@@ -125,7 +126,7 @@ export default function ScoresPage() {
             <ScholixLogo className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{progress?.quizzesCompleted ?? 0}</div>
+            <div className="text-2xl font-bold">{userProfile?.quizzesCompleted ?? 0}</div>
             <p className="text-xs text-muted-foreground">
               Nombre total de quiz joués
             </p>
@@ -144,7 +145,7 @@ export default function ScoresPage() {
                 <>
                     <Progress value={levelProgress} className="mt-4 w-full" />
                     <p className="text-sm text-muted-foreground mt-2">
-                        {nextLevelXp - (progress?.xp ?? 0)} XP restants pour le prochain niveau.
+                        {nextLevelXp - (userProfile?.xp ?? 0)} XP restants pour le prochain niveau.
                     </p>
                 </>
             ) : (

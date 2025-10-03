@@ -125,7 +125,10 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             const userDoc = await transaction.get(userRef);
             
             if (!userDoc.exists()) {
-              throw new Error("User document does not exist!");
+              // Although the profile should exist, this is a safeguard.
+              // We'll update the logic to create if not exists during signup/login.
+              // For now, we'll throw an error to see if we hit this case.
+              throw new Error("User document does not exist! Cannot save progress.");
             }
 
             const userData = userDoc.data();
