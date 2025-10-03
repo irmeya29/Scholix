@@ -27,6 +27,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from 'firebase/firestore';
 import { useSound } from "@/hooks/use-sound";
 
 type QuizClientProps = {
@@ -267,3 +268,5 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     </div>
   );
 }
+
+    
