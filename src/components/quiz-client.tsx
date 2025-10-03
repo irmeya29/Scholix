@@ -27,7 +27,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, runTransaction, serverTimestamp, collection, increment } from "firebase/firestore";
+import { doc, runTransaction, serverTimestamp, collection } from "firebase/firestore";
 import { useSound } from "@/hooks/use-sound";
 
 type QuizClientProps = {
@@ -37,6 +37,9 @@ type QuizClientProps = {
 
 interface UserProfile {
     soundsEnabled?: boolean;
+    score?: number;
+    xp?: number;
+    quizzesCompleted?: number;
 }
 
 export default function QuizClient({ initialQuestions, source }: QuizClientProps) {
@@ -138,16 +141,29 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
 
         try {
             await runTransaction(firestore, async (transaction) => {
-                // 1. Update user's main progression stats using atomic increments
+                const userDoc = await transaction.get(userRef);
+                
+                if (!userDoc.exists()) {
+                    throw new Error("User document does not exist!");
+                }
+
+                const userData = userDoc.data();
+                
+                // Calculate new values safely, defaulting to 0 if fields are missing
+                const newScore = (userData.score || 0) + score;
+                const newXp = (userData.xp || 0) + (score * 10);
+                const newQuizzesCompleted = (userData.quizzesCompleted || 0) + 1;
+
+                // 1. Update user's main progression stats
                 transaction.update(userRef, {
-                    score: increment(score),
-                    xp: increment(score * 10), // Example: 10 XP per correct answer
-                    quizzesCompleted: increment(1),
+                    score: newScore,
+                    xp: newXp,
+                    quizzesCompleted: newQuizzesCompleted,
                     lastUpdate: serverTimestamp()
                 });
     
                 // 2. Create a new entry in the quiz history subcollection
-                const newHistoryRef = doc(quizHistoryCollectionRef); // Create a new ref with a unique ID
+                const newHistoryRef = doc(quizHistoryCollectionRef);
                 transaction.set(newHistoryRef, {
                     questions,
                     score,
@@ -166,7 +182,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
 
     saveProgress();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, firestore, score, questions, isSaving]);
+  }, [isFinished, user, firestore, score, questions]);
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
     return (
@@ -283,3 +299,5 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     </div>
   );
 }
+
+    
