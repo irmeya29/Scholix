@@ -1,9 +1,14 @@
+// src/app/actions.ts
 "use server";
 
 import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flows/generate-quiz-questions";
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
+
+// IMPORTANT: Do not import from the barrel file `@/firebase`, it will cause a circular dependency.
+import { initializeFirebase } from '@/firebase/index';
+import { runTransaction, doc, collection, serverTimestamp } from "firebase/firestore";
 
 /**
  * Generates a full quiz with multiple-choice options.
@@ -38,5 +43,49 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
     } catch (error) {
         console.error("Error in getCurriculumAction:", error);
         return null;
+    }
+}
+
+type UpdateUserProgressInput = {
+    userId: string;
+    score: number;
+    questions: QuizQuestion[];
+};
+
+export async function updateUserProgressAction({ userId, score, questions }: UpdateUserProgressInput): Promise<{ success: boolean; error?: string }> {
+    try {
+        const { firestore } = initializeFirebase();
+        const userRef = doc(firestore, "users", userId);
+        const quizHistoryCollectionRef = collection(firestore, `users/${userId}/quizHistory`);
+
+        await runTransaction(firestore, async (transaction) => {
+            const userDoc = await transaction.get(userRef);
+            
+            const currentData = userDoc.data() || {};
+            
+            const newScore = (currentData.score || 0) + score;
+            const newXp = (currentData.xp || 0) + (score * 10); // 10 XP per correct answer
+            const newQuizzesCompleted = (currentData.quizzesCompleted || 0) + 1;
+
+            transaction.update(userRef, {
+                score: newScore,
+                xp: newXp,
+                quizzesCompleted: newQuizzesCompleted,
+                lastUpdate: serverTimestamp()
+            });
+
+            const newHistoryRef = doc(quizHistoryCollectionRef);
+            transaction.set(newHistoryRef, {
+                questions,
+                score,
+                date: serverTimestamp()
+            });
+        });
+
+        return { success: true };
+
+    } catch (e: any) {
+        console.error("updateUserProgressAction Transaction failed: ", e);
+        return { success: false, error: e.message || "La transaction a échoué." };
     }
 }

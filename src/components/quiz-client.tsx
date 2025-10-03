@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { getExplanationAction } from "@/app/actions";
+import { getExplanationAction, updateUserProgressAction } from "@/app/actions";
 import { Mascot, type MascotState } from "./icons/mascot";
 import { cn } from "@/lib/utils";
 import { Loader2, Lightbulb, ArrowRight, CheckCircle, XCircle, RotateCw } from "lucide-react";
@@ -27,7 +27,6 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, runTransaction, serverTimestamp, collection } from "firebase/firestore";
 import { useSound } from "@/hooks/use-sound";
 
 type QuizClientProps = {
@@ -37,9 +36,6 @@ type QuizClientProps = {
 
 interface UserProfile {
     soundsEnabled?: boolean;
-    score?: number;
-    xp?: number;
-    quizzesCompleted?: number;
 }
 
 export default function QuizClient({ initialQuestions, source }: QuizClientProps) {
@@ -134,48 +130,27 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
   useEffect(() => {
     const saveProgress = async () => {
-      if (isFinished && user && firestore && !isSaving && questions.length > 0 && score > 0) {
+      if (isFinished && user && questions.length > 0 && !isSaving) {
         setIsSaving(true);
-        const userRef = doc(firestore, "users", user.uid);
-        const quizHistoryCollectionRef = collection(firestore, `users/${user.uid}/quizHistory`);
-
-        try {
-            await runTransaction(firestore, async (transaction) => {
-                const userDoc = await transaction.get(userRef);
-                
-                const currentData = userDoc.data();
-                
-                const newScore = (currentData?.score || 0) + score;
-                const newXp = (currentData?.xp || 0) + (score * 10);
-                const newQuizzesCompleted = (currentData?.quizzesCompleted || 0) + 1;
-
-                transaction.update(userRef, {
-                    score: newScore,
-                    xp: newXp,
-                    quizzesCompleted: newQuizzesCompleted,
-                    lastUpdate: serverTimestamp()
-                });
-    
-                const newHistoryRef = doc(quizHistoryCollectionRef);
-                transaction.set(newHistoryRef, {
-                    questions,
-                    score,
-                    date: serverTimestamp()
-                });
-            });
+        const result = await updateUserProgressAction({
+            userId: user.uid,
+            score,
+            questions
+        });
+        
+        if (result.success) {
             toast({ title: "Progression sauvegardée!" });
-        } catch (e) {
-            console.error("Transaction failed: ", e);
+        } else {
+            console.error("Save progress failed:", result.error);
             toast({ variant: "destructive", title: "Erreur de sauvegarde", description: "Votre progression n'a pas pu être sauvegardée."});
-        } finally {
-            setIsSaving(false);
         }
+        setIsSaving(false);
       }
     };
 
     saveProgress();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, firestore, score, questions]);
+  }, [isFinished, user, score, questions]);
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
     return (
