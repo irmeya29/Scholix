@@ -2,55 +2,50 @@
  * @fileoverview Firestore Security Rules for the Scholix application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles and user-question interactions.
- * Quiz questions are publicly readable but only writable by application code (e.g., Cloud Functions).
+ * This ruleset enforces a strict user-ownership model for user profiles and
+ * user-question interactions. Questions are publicly readable but writable
+ * only by trusted application code.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles.
- * - /questions/{questionId}: Stores quiz questions.
- * - /users/{userId}/userQuestions/{userQuestionId}: Stores user's interactions with questions.
+ * - /users/{userId}: Stores user profiles. Accessible only by the user.
+ * - /questions/{questionId}: Stores quiz questions. Publicly readable.
+ * - /users/{userId}/userQuestions/{userQuestionId}: Stores a user's interactions
+ *   with questions. Accessible only by the user.
  *
  * Key Security Decisions:
- * - Users can only read and write their own profiles.
- * - All users can read quiz questions, but only application code can create, update, or delete them.
- * - Users can only access their own question interactions.
- * - Listing of questions is allowed for all users. Listing of users is disallowed.
- *
- * Denormalization for Authorization:
- * The data model uses path-based ownership (e.g., /users/{userId}/...) to avoid costly `get()` calls in the rules.
+ * - Users can only access their own profile data and question interactions.
+ * - Questions are publicly readable but not writable by users. This assumes
+ *   application code (e.g., Cloud Functions) will manage the question database.
+ * - The rules do not allow listing all users or all user interactions to prevent
+ *   unauthorized data access.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profiles.
+     * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (create) If the user is creating their own profile (auth.uid == userId).
-     * @allow (get, update, delete) If the user is the owner of the profile (auth.uid == userId).
-     * @deny (list) Listing users is not allowed.
-     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
+     * @allow (create) - User 'abc' can create their own profile: request.auth.uid == 'abc'.
+     * @allow (get, update, delete) - User 'abc' can read, update, or delete their profile: request.auth.uid == 'abc'.
+     * @deny (create) - User 'def' cannot create a profile for user 'abc': request.auth.uid != 'abc'.
+     * @deny (get, update, delete) - User 'def' cannot read, update, or delete user 'abc' profile: request.auth.uid != 'abc'.
+     * @principle Enforces document ownership for user profiles.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-      function isSignedIn() {
-        return request.auth != null;
-      }
-      allow create: if isSignedIn() && request.auth.uid == userId;
       allow get: if isOwner(userId);
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
       allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
+      allow update: if isOwner(userId) && resource.data.id == request.resource.data.id;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
      * @description Controls access to quiz questions.
      * @path /questions/{questionId}
-     * @allow (get, list) All users can read quiz questions.
-     * @deny (create, update, delete) Only application code can modify questions.
-     * @principle Public read access with restricted writes.
+     * @allow (get, list) - Any user can read any question.
+     * @deny (create, update, delete) - No user can create, update, or delete a question.
+     * @principle Restricts write access to trusted application code.
      */
     match /questions/{questionId} {
       allow get, list: if true;
@@ -58,24 +53,33 @@ service cloud.firestore {
     }
 
     /**
-     * @description Controls access to user's question interactions.
+     * @description Controls access to user-question interaction documents.
      * @path /users/{userId}/userQuestions/{userQuestionId}
-     * @allow (create) If the user is creating their own userQuestion (auth.uid == userId).
-     * @allow (get, update, delete, list) If the user is the owner of the userQuestion (auth.uid == userId).
-     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
+     * @allow (create) - User 'abc' can create a userQuestion under their profile: request.auth.uid == 'abc'.
+     * @allow (get, update, delete) - User 'abc' can read, update, or delete their own userQuestion under their profile: request.auth.uid == 'abc'.
+     * @deny (create) - User 'def' cannot create a userQuestion under user 'abc' profile: request.auth.uid != 'abc'.
+     * @deny (get, update, delete) - User 'def' cannot read, update, or delete user 'abc' userQuestion: request.auth.uid != 'abc'.
+     * @principle Enforces document ownership for user-question interactions.
      */
     match /users/{userId}/userQuestions/{userQuestionId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-      function isSignedIn() {
-        return request.auth != null;
-      }
-      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.data.userId == userId;
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
     }
   }
 }
