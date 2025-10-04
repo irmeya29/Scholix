@@ -85,18 +85,17 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const handleCheckAnswer = () => {
     if (!selectedAnswer) return;
     setIsAnswered(true);
-    // State change will trigger the useEffect below
+    // State change will trigger the useEffect below for sounds
   };
   
-  // This useEffect triggers sounds and state changes AFTER the answer is checked.
   useEffect(() => {
     if (isAnswered) {
       const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
       if (isCorrect) {
-        console.log("Correct answer selected. Playing sound...");
         setScore(score + 1);
         setMascotState("happy");
         if (userProfile?.soundsEnabled) {
+          console.log("Playing correct sound...");
           try {
              new Audio('/sounds/correct-answer.mp3').play();
           } catch (e) {
@@ -105,9 +104,9 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         }
         toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
       } else {
-        console.log("Wrong answer selected. Playing sound...");
         setMascotState("sad");
         if (userProfile?.soundsEnabled) {
+          console.log("Playing wrong sound...");
             try {
                 new Audio('/sounds/wrong-answer.mp3').play();
             } catch(e) {
@@ -118,7 +117,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAnswered]);
+  }, [isAnswered, currentQuestion.correctAnswer, selectedAnswer, userProfile?.soundsEnabled]);
 
   const handleNextQuestion = () => {
     setCurrentQuestionIndex(currentQuestionIndex + 1);
@@ -147,11 +146,13 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     });
     setExplanation(result);
     setIsExplanationLoading(false);
+    // Restore mascot state after thinking
     setMascotState(currentMascotState);
   };
   
   useEffect(() => {
     const saveProgress = async () => {
+      // isSaving flag prevents multiple saves
       if (isFinished && user && questions.length > 0 && source === 'online' && !isSaving) {
         console.log("Quiz finished. Attempting to save progress...");
         setIsSaving(true);
@@ -168,6 +169,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             console.error("Save progress failed from server:", result.error);
             toast({ variant: "destructive", title: "Erreur de sauvegarde", description: result.error || "Votre progression n'a pas pu être sauvegardée."});
         }
+        // Always set saving to false, even on failure
         setIsSaving(false);
       }
     };

@@ -2,7 +2,7 @@
 "use server";
 
 // IMPORTANT: Load environment variables for server-side code.
-require('dotenv').config();
+// Next.js handles this automatically, no need for dotenv.
 
 import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flows/generate-quiz-questions";
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
@@ -13,11 +13,17 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 // IMPORTANT: Do not import from the barrel file `@/firebase`, it will cause a circular dependency.
 
-// Helper function to initialize Firebase Admin SDK
+// Helper function to initialize Firebase Admin SDK in a robust, idempotent way
+let adminApp: App | null = null;
 function initializeAdminApp(): App {
+  if (adminApp) {
+    return adminApp;
+  }
+
   const existingApps = getApps();
   if (existingApps.length) {
-    return existingApps[0];
+    adminApp = existingApps[0];
+    return adminApp;
   }
   
   console.log("Attempting to initialize Firebase Admin SDK...");
@@ -30,11 +36,13 @@ function initializeAdminApp(): App {
   }
 
   try {
+    // We need to parse the JSON string from the environment variable
     const serviceAccount = JSON.parse(serviceAccountKey);
     console.log("Successfully parsed service account key.");
-    return initializeApp({
+    adminApp = initializeApp({
       credential: cert(serviceAccount)
     });
+    return adminApp;
   } catch (e: any) {
     console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY or initialize app:", e.message);
     throw new Error("Server configuration error: Invalid service account key.");
@@ -93,7 +101,7 @@ export async function updateUserProgressAction({ userId, score, questions }: Upd
         const userRef = firestore.collection("users").doc(userId);
         const quizHistoryCollectionRef = userRef.collection("quizHistory");
 
-        // Use FieldValue.increment for atomic updates
+        // Use a transaction to ensure both writes succeed or fail together.
         await firestore.runTransaction(async (transaction) => {
             transaction.update(userRef, {
                 score: FieldValue.increment(score),
@@ -116,6 +124,7 @@ export async function updateUserProgressAction({ userId, score, questions }: Upd
 
     } catch (e: any) {
         console.error("[Server Action] Transaction failed: ", e);
+        // Return a serializable error object to the client
         return { success: false, error: e.message || "La transaction a échoué." };
     }
 }
