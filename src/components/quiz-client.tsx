@@ -26,7 +26,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, runTransaction, collection, serverTimestamp, increment, getDoc, setDoc } from 'firebase/firestore';
+import { doc, updateDoc, collection, serverTimestamp, increment, addDoc, getDoc, setDoc } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
 
 type QuizClientProps = {
@@ -87,40 +87,34 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
 
   const handleCheckAnswer = () => {
     if (!selectedAnswer) return;
-    setIsAnswered(true); // This will trigger the useEffect for sounds and UI changes
+    const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
+    if (isCorrect) {
+      setScore(prevScore => prevScore + 1);
+      setMascotState("happy");
+      if (userProfile?.soundsEnabled) {
+        try {
+           console.log("Playing correct sound...");
+           new Audio('/sounds/correct-answer.mp3').play();
+        } catch (e) {
+          console.error("Failed to play correct answer sound", e);
+        }
+      }
+      toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
+    } else {
+      setMascotState("sad");
+      if (userProfile?.soundsEnabled) {
+          try {
+              console.log("Playing wrong sound...");
+              new Audio('/sounds/wrong-answer.mp3').play();
+          } catch(e) {
+              console.error("Failed to play wrong answer sound", e);
+          }
+      }
+      toast({ title: "Mauvaise réponse...", variant: "destructive" });
+    }
+    setIsAnswered(true);
   };
   
-  useEffect(() => {
-    if (isAnswered) {
-      const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
-      if (isCorrect) {
-        setScore(prevScore => prevScore + 1);
-        setMascotState("happy");
-        if (userProfile?.soundsEnabled) {
-          try {
-             console.log("Playing correct sound...");
-             new Audio('/sounds/correct-answer.mp3').play();
-          } catch (e) {
-            console.error("Failed to play correct answer sound", e);
-          }
-        }
-        toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
-      } else {
-        setMascotState("sad");
-        if (userProfile?.soundsEnabled) {
-            try {
-                console.log("Playing wrong sound...");
-                new Audio('/sounds/wrong-answer.mp3').play();
-            } catch(e) {
-                console.error("Failed to play wrong answer sound", e);
-            }
-        }
-        toast({ title: "Mauvaise réponse...", variant: "destructive" });
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAnswered]); // Dependencies intentionally limited
-
   const handleNextQuestion = () => {
     setCurrentQuestionIndex(currentQuestionIndex + 1);
     setSelectedAnswer(null);
@@ -153,49 +147,50 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
   useEffect(() => {
     const saveProgress = async () => {
-      if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
-  
-      setIsSaving(true);
-      console.log(`[QUIZ-SAVE-DEBUG] Starting save transaction for user: ${user.uid} | Score: ${score}`);
-      
-      try {
-        const userRef = doc(firestore, 'users', user.uid);
-        const quizHistoryCollectionRef = collection(userRef, 'quizHistory');
-        const newHistoryRef = doc(quizHistoryCollectionRef);
+        if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
+    
+        setIsSaving(true);
+        console.log(`[QUIZ-SAVE-DEBUG] Starting save for user: ${user.uid} | Score: ${score}`);
         
-        await runTransaction(firestore, async (transaction) => {
-          transaction.update(userRef, {
-            score: increment(score),
-            xp: increment(score * 10),
-            quizzesCompleted: increment(1),
-          });
-          transaction.set(newHistoryRef, {
-            questions,
-            score,
-            date: serverTimestamp(),
-          });
-        });
+        try {
+            const userRef = doc(firestore, 'users', user.uid);
+            const quizHistoryCollectionRef = collection(userRef, 'quizHistory');
 
-        console.log(`[QUIZ-SAVE-DEBUG] Transaction successfully committed for user: ${user.uid}`);
-        toast({ title: "Progression sauvegardée!" });
-  
-      } catch (error: any) {
-        console.error("[QUIZ-SAVE-DEBUG] Firestore transaction failed:", error);
-        toast({
-          variant: "destructive",
-          title: "Erreur de sauvegarde",
-          description: "Votre progression n'a pas pu être sauvegardée. Vérifiez votre connexion et les permissions.",
-        });
-      } finally {
-        setIsSaving(false);
-      }
+            // 1. Update user profile
+            await updateDoc(userRef, {
+                score: increment(score),
+                xp: increment(score * 10),
+                quizzesCompleted: increment(1),
+            });
+            console.log(`[QUIZ-SAVE-DEBUG] User profile updated successfully.`);
+
+            // 2. Add quiz to history
+            await addDoc(quizHistoryCollectionRef, {
+                questions,
+                score,
+                date: serverTimestamp(),
+            });
+            console.log(`[QUIZ-SAVE-DEBUG] Quiz history added successfully.`);
+
+            toast({ title: "Progression sauvegardée!" });
+    
+        } catch (error: any) {
+            console.error("[QUIZ-SAVE-DEBUG] Firestore save failed:", error);
+            toast({
+                variant: "destructive",
+                title: "Erreur de sauvegarde",
+                description: `Votre progression n'a pas pu être sauvegardée. Erreur: ${error.message}`,
+            });
+        } finally {
+            setIsSaving(false);
+        }
     };
   
     if (isFinished) {
       saveProgress();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, score, source, questions, firestore]);
+  }, [isFinished]);
 
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
