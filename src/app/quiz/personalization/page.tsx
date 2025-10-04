@@ -2,12 +2,12 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -23,6 +23,7 @@ import { useDoc } from '@/firebase/firestore/use-doc';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
+import { updateUserPreferencesAction } from '@/app/user/actions';
 
 const profileSchema = z.object({
   username: z.string().min(3, { message: 'Le pseudo doit contenir au moins 3 caractères.' }),
@@ -90,36 +91,31 @@ export default function PersonalizationPage() {
   }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
-    setIsSubmitting(true);
-    console.log('[DEBUG] Attempting to save preferences for user:', user?.uid);
-    console.log('[DEBUG] Data to save:', data);
-
-    if (!firestore || !user) {
-        console.error('[DEBUG] Firestore or User not available for submission.');
-        toast({
-            variant: 'destructive',
-            title: 'Erreur',
-            description: "Impossible de se connecter à la base de données. Veuillez réessayer.",
-        });
-        setIsSubmitting(false);
-        return;
-    }
-    
-    // Re-create the doc reference just before the operation to ensure it's valid.
-    const safeUserProfileRef = doc(firestore, 'users', user.uid);
-
-    try {
-      await updateDoc(safeUserProfileRef, data);
+    if (!user) {
       toast({
-        title: 'Profil mis à jour !',
-        description: 'Vos informations ont été sauvegardées.',
+        variant: 'destructive',
+        title: 'Erreur',
+        description: 'Vous devez être connecté pour mettre à jour votre profil.',
       });
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const result = await updateUserPreferencesAction(user.uid, data);
+      if (result.success) {
+        toast({
+          title: 'Profil mis à jour !',
+          description: 'Vos informations ont été sauvegardées.',
+        });
+      } else {
+        throw new Error(result.error || 'Une erreur inconnue est survenue.');
+      }
     } catch (error: any) {
       console.error('[DEBUG] Error updating profile:', error);
       toast({
         variant: 'destructive',
         title: 'Erreur',
-        description: error.message || "Impossible de mettre à jour le profil.",
+        description: error.message || 'Impossible de mettre à jour le profil.',
       });
     } finally {
       setIsSubmitting(false);

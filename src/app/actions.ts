@@ -6,8 +6,8 @@ import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answe
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
 
-// IMPORTANT: All Firestore logic has been moved to the client-side as per architectural requirements.
-// This file is now only for GenAI-related server actions.
+// This file is now ONLY for GenAI-related server actions.
+// All database operations have been moved to their own dedicated server action file.
 
 /**
  * Generates a full quiz with multiple-choice options.
