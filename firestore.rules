@@ -3,30 +3,33 @@
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for user profiles and user-question interactions.
- * Public read access is granted for quiz questions.
+ * Quiz questions are publicly readable but only writable by application code (e.g., Cloud Functions).
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles, accessible only to the user themselves.
- * - /questions/{questionId}: Stores quiz questions, publicly readable but writable only by application code.
- * - /users/{userId}/userQuestions/{userQuestionId}: Stores user interactions with questions, accessible only to the user.
+ * - /users/{userId}: Stores user profiles.
+ * - /questions/{questionId}: Stores quiz questions.
+ * - /users/{userId}/userQuestions/{userQuestionId}: Stores user's interactions with questions.
  *
  * Key Security Decisions:
- * - Users can only read and write their own profile data.
- * - Users can read all quiz questions, but not create, update, or delete them.
- * - Users can only read and write their own question interaction data.
+ * - Users can only read and write their own profiles.
+ * - All users can read quiz questions, but only application code can create, update, or delete them.
+ * - Users can only access their own question interactions.
+ * - Listing of questions is allowed for all users. Listing of users is disallowed.
+ *
+ * Denormalization for Authorization:
+ * The data model uses path-based ownership (e.g., /users/{userId}/...) to avoid costly `get()` calls in the rules.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profiles. Users can only read and write their own profile data.
+     * @description Controls access to user profiles.
      * @path /users/{userId}
-     * @allow (create) - Authenticated user with UID matching {userId} can create their profile.
-     * @allow (get, update, delete) - Authenticated user with UID matching {userId} can read, update, and delete their profile.
-     * @deny (create) - Authenticated user with UID not matching {userId} cannot create a profile for another user.
-     * @deny (get, update, delete) - Authenticated user with UID not matching {userId} cannot read, update, or delete another user's profile.
-     * @principle Enforces document ownership for user profiles.
+     * @allow (create) If the user is creating their own profile (auth.uid == userId).
+     * @allow (get, update, delete) If the user is the owner of the profile (auth.uid == userId).
+     * @deny (list) Listing users is not allowed.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId} {
       function isOwner(userId) {
@@ -35,20 +38,19 @@ service cloud.firestore {
       function isSignedIn() {
         return request.auth != null;
       }
-
+      allow create: if isSignedIn() && request.auth.uid == userId;
       allow get: if isOwner(userId);
+      allow update: if isOwner(userId) && resource != null;
+      allow delete: if isOwner(userId) && resource != null;
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isSignedIn() && isOwner(userId) && resource.data.id == userId;
-      allow delete: if isSignedIn() && isOwner(userId) && resource.data.id == userId;
     }
 
     /**
-     * @description Controls access to quiz questions. All users can read questions. Write access is restricted to application code.
+     * @description Controls access to quiz questions.
      * @path /questions/{questionId}
-     * @allow (get, list) - Any user can read and list all questions.
-     * @deny (create, update, delete) - No user can create, update, or delete questions (only application code).
-     * @principle Grants public read access to questions and restricts write access.
+     * @allow (get, list) All users can read quiz questions.
+     * @deny (create, update, delete) Only application code can modify questions.
+     * @principle Public read access with restricted writes.
      */
     match /questions/{questionId} {
       allow get, list: if true;
@@ -56,13 +58,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Controls access to user question interactions. Users can only read and write their own question interaction data.
+     * @description Controls access to user's question interactions.
      * @path /users/{userId}/userQuestions/{userQuestionId}
-     * @allow (create) - Authenticated user with UID matching {userId} can create question interaction data.
-     * @allow (get, update, delete) - Authenticated user with UID matching {userId} can read, update, and delete their own question interaction data.
-     * @deny (create) - Authenticated user with UID not matching {userId} cannot create question interaction data for another user.
-     * @deny (get, update, delete) - Authenticated user with UID not matching {userId} cannot read, update, or delete another user's question interaction data.
-     * @principle Enforces document ownership for user question interactions.
+     * @allow (create) If the user is creating their own userQuestion (auth.uid == userId).
+     * @allow (get, update, delete, list) If the user is the owner of the userQuestion (auth.uid == userId).
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId}/userQuestions/{userQuestionId} {
       function isOwner(userId) {
@@ -71,11 +71,11 @@ service cloud.firestore {
       function isSignedIn() {
         return request.auth != null;
       }
+      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.data.userId == userId;
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isSignedIn() && isOwner(userId) && resource.data.userId == userId;
-      allow delete: if isSignedIn() && isOwner(userId) && resource.data.userId == userId;
+      allow update: if isOwner(userId) && resource != null;
+      allow delete: if isOwner(userId) && resource != null;
     }
   }
 }
