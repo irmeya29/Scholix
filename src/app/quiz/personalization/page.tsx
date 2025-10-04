@@ -89,30 +89,33 @@ export default function PersonalizationPage() {
   }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
-    // Re-check for firestore and user on submit, and re-create doc ref.
+    setIsSubmitting(true);
+    // Re-check for firestore and user on submit
     if (!firestore || !user) {
         toast({
             variant: 'destructive',
             title: 'Erreur',
             description: "Impossible de se connecter à la base de données. Veuillez réessayer.",
         });
+        setIsSubmitting(false);
         return;
     }
+    
+    // Re-create doc ref to ensure it's valid
     const safeUserProfileRef = doc(firestore, 'users', user.uid);
 
-    setIsSubmitting(true);
     try {
       await updateDoc(safeUserProfileRef, data);
       toast({
         title: 'Profil mis à jour !',
         description: 'Vos informations ont été sauvegardées.',
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating profile:', error);
       toast({
         variant: 'destructive',
         title: 'Erreur',
-        description: "Impossible de mettre à jour le profil.",
+        description: error.message || "Impossible de mettre à jour le profil.",
       });
     } finally {
       setIsSubmitting(false);

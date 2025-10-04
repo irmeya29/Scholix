@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { getExplanationAction, updateUserProgressAction } from "@/app/actions";
+import { getExplanationAction } from "@/app/actions";
 import { Mascot, type MascotState } from "./icons/mascot";
 import { cn } from "@/lib/utils";
 import { Loader2, Lightbulb, ArrowRight, CheckCircle, XCircle, RotateCw } from "lucide-react";
@@ -26,8 +26,8 @@ import {
     AccordionTrigger,
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
-import { doc } from 'firebase/firestore';
+import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, runTransaction, serverTimestamp, collection } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
 
 type QuizClientProps = {
@@ -37,6 +37,10 @@ type QuizClientProps = {
 
 interface UserProfile {
     soundsEnabled?: boolean;
+    username?: string;
+    score?: number;
+    xp?: number;
+    quizzesCompleted?: number;
 }
 
 export default function QuizClient({ initialQuestions, source }: QuizClientProps) {
@@ -85,7 +89,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const handleCheckAnswer = () => {
     if (!selectedAnswer) return;
     setIsAnswered(true);
-    // State change will trigger the useEffect below for sounds
   };
   
   useEffect(() => {
@@ -117,7 +120,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAnswered, currentQuestion.correctAnswer, selectedAnswer, userProfile?.soundsEnabled]);
+  }, [isAnswered]); // Dependencies intentionally limited
 
   const handleNextQuestion = () => {
     setCurrentQuestionIndex(currentQuestionIndex + 1);
@@ -152,33 +155,59 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
   useEffect(() => {
     const saveProgress = async () => {
-      // isSaving flag prevents multiple saves
-      if (isFinished && user && questions.length > 0 && source === 'online' && !isSaving) {
-        console.log("Quiz finished. Attempting to save progress...");
-        setIsSaving(true);
-        const result = await updateUserProgressAction({
-            userId: user.uid,
+      if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
+  
+      console.log(`[Client] Quiz finished. Attempting to save progress for user: ${user.uid} with score: ${score}`);
+      setIsSaving(true);
+  
+      try {
+        const userRef = doc(firestore, "users", user.uid);
+        const quizHistoryCollectionRef = collection(userRef, "quizHistory");
+  
+        await runTransaction(firestore, async (transaction) => {
+          const userDoc = await transaction.get(userRef);
+          const currentData = userDoc.data() || {};
+  
+          const newScore = (currentData.score || 0) + score;
+          const newXp = (currentData.xp || 0) + score * 10;
+          const newQuizzesCompleted = (currentData.quizzesCompleted || 0) + 1;
+  
+          transaction.update(userRef, {
+            score: newScore,
+            xp: newXp,
+            quizzesCompleted: newQuizzesCompleted,
+            lastUpdate: serverTimestamp(),
+          });
+  
+          const newHistoryRef = doc(quizHistoryCollectionRef);
+          transaction.set(newHistoryRef, {
+            questions,
             score,
-            questions
+            date: serverTimestamp(),
+          });
         });
-        
-        if (result.success) {
-            console.log("Progress saved successfully!");
-            toast({ title: "Progression sauvegardée!" });
-        } else {
-            console.error("Save progress failed from server:", result.error);
-            toast({ variant: "destructive", title: "Erreur de sauvegarde", description: result.error || "Votre progression n'a pas pu être sauvegardée."});
-        }
-        // Always set saving to false, even on failure
+  
+        console.log(`[Client] Transaction successfully committed for user: ${user.uid}`);
+        toast({ title: "Progression sauvegardée!" });
+  
+      } catch (error: any) {
+        console.error("[Client] Transaction failed: ", error);
+        toast({
+          variant: "destructive",
+          title: "Erreur de sauvegarde",
+          description: error.message || "Votre progression n'a pas pu être sauvegardée.",
+        });
+      } finally {
         setIsSaving(false);
       }
     };
-
+  
     if (isFinished) {
       saveProgress();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, score, questions, source]);
+  }, [isFinished]);
+
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
     return (
