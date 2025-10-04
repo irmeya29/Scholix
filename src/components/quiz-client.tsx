@@ -26,7 +26,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, runTransaction, collection, serverTimestamp, increment, getFirestore } from 'firebase/firestore';
+import { doc, runTransaction, collection, serverTimestamp, increment, getDoc, setDoc } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
 
 type QuizClientProps = {
@@ -87,35 +87,32 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
 
   const handleCheckAnswer = () => {
     if (!selectedAnswer) return;
-    const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
-    if (isCorrect) {
-      setScore(score + 1);
-    }
-    setIsAnswered(true); // Trigger useEffect for sounds and toast
+    setIsAnswered(true); // This will trigger the useEffect for sounds and UI changes
   };
   
   useEffect(() => {
     if (isAnswered) {
       const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
       if (isCorrect) {
+        setScore(prevScore => prevScore + 1);
         setMascotState("happy");
-        console.log("[DEBUG] Playing correct sound...");
         if (userProfile?.soundsEnabled) {
           try {
+             console.log("Playing correct sound...");
              new Audio('/sounds/correct-answer.mp3').play();
           } catch (e) {
-            console.error("[DEBUG] Failed to play correct answer sound", e);
+            console.error("Failed to play correct answer sound", e);
           }
         }
         toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
       } else {
         setMascotState("sad");
-        console.log("[DEBUG] Playing wrong sound...");
         if (userProfile?.soundsEnabled) {
             try {
+                console.log("Playing wrong sound...");
                 new Audio('/sounds/wrong-answer.mp3').play();
             } catch(e) {
-                console.error("[DEBUG] Failed to play wrong answer sound", e);
+                console.error("Failed to play wrong answer sound", e);
             }
         }
         toast({ title: "Mauvaise réponse...", variant: "destructive" });
@@ -156,10 +153,10 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
   useEffect(() => {
     const saveProgress = async () => {
-      if (!isFinished || !user || source !== 'online' || isSaving || !firestore) return;
+      if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
   
       setIsSaving(true);
-      console.log(`[DEBUG] Starting save transaction for user: ${user.uid}`);
+      console.log(`[QUIZ-SAVE-DEBUG] Starting save transaction for user: ${user.uid} | Score: ${score}`);
       
       try {
         const userRef = doc(firestore, 'users', user.uid);
@@ -179,15 +176,15 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
           });
         });
 
-        console.log(`[DEBUG] Transaction successfully committed for user: ${user.uid}`);
+        console.log(`[QUIZ-SAVE-DEBUG] Transaction successfully committed for user: ${user.uid}`);
         toast({ title: "Progression sauvegardée!" });
   
       } catch (error: any) {
-        console.error("[DEBUG] Transaction failed: ", error);
+        console.error("[QUIZ-SAVE-DEBUG] Firestore transaction failed:", error);
         toast({
           variant: "destructive",
           title: "Erreur de sauvegarde",
-          description: error.message || "Votre progression n'a pas pu être sauvegardée.",
+          description: "Votre progression n'a pas pu être sauvegardée. Vérifiez votre connexion et les permissions.",
         });
       } finally {
         setIsSaving(false);
