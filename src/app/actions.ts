@@ -5,10 +5,26 @@ import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flo
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
+import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 // IMPORTANT: Do not import from the barrel file `@/firebase`, it will cause a circular dependency.
-import { initializeFirebase } from '@/firebase/index';
-import { runTransaction, doc, collection, serverTimestamp, increment } from "firebase/firestore";
+
+// Helper function to initialize Firebase Admin SDK
+function initializeAdminApp() {
+  if (getApps().length) {
+    return getApps()[0];
+  }
+  
+  // This environment variable is a JSON string of the service account key.
+  // It needs to be set in the deployment environment.
+  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY as string);
+
+  return initializeApp({
+    credential: cert(serviceAccount)
+  });
+}
+
 
 /**
  * Generates a full quiz with multiple-choice options.
@@ -54,25 +70,27 @@ type UpdateUserProgressInput = {
 
 export async function updateUserProgressAction({ userId, score, questions }: UpdateUserProgressInput): Promise<{ success: boolean; error?: string }> {
     try {
-        const { firestore } = initializeFirebase();
-        const userRef = doc(firestore, "users", userId);
-        const quizHistoryCollectionRef = collection(firestore, `users/${userId}/quizHistory`);
+        const adminApp = initializeAdminApp();
+        const firestore = getFirestore(adminApp);
+        
+        const userRef = firestore.collection("users").doc(userId);
+        const quizHistoryCollectionRef = userRef.collection("quizHistory");
 
-        await runTransaction(firestore, async (transaction) => {
-            // Atomically update the user's progress using increment
+        await firestore.runTransaction(async (transaction) => {
+            // Atomically update the user's progress using FieldValue.increment
             transaction.update(userRef, {
-                score: increment(score),
-                xp: increment(score * 10), // 10 XP per correct answer
-                quizzesCompleted: increment(1),
-                lastUpdate: serverTimestamp()
+                score: FieldValue.increment(score),
+                xp: FieldValue.increment(score * 10), // 10 XP per correct answer
+                quizzesCompleted: FieldValue.increment(1),
+                lastUpdate: FieldValue.serverTimestamp()
             });
 
             // Create a new document for the quiz history
-            const newHistoryRef = doc(quizHistoryCollectionRef);
+            const newHistoryRef = quizHistoryCollectionRef.doc();
             transaction.set(newHistoryRef, {
                 questions,
                 score,
-                date: serverTimestamp()
+                date: FieldValue.serverTimestamp()
             });
         });
 
