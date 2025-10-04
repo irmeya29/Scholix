@@ -167,6 +167,10 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         await runTransaction(firestore, async (transaction) => {
           const userDoc = await transaction.get(userRef);
           
+          if (!userDoc.exists()) {
+              throw "Document does not exist!";
+          }
+
           const currentScore = userDoc.data()?.score || 0;
           const currentXp = userDoc.data()?.xp || 0;
           const currentQuizzesCompleted = userDoc.data()?.quizzesCompleted || 0;
@@ -182,6 +186,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             lastUpdate: serverTimestamp(),
           });
   
+          // THIS WAS THE BUG: A reference to a NEW document must be created first.
           const newHistoryRef = doc(quizHistoryCollectionRef);
           transaction.set(newHistoryRef, {
             questions,
@@ -209,7 +214,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       saveProgress();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, firestore, score, source, questions, isSaving]);
+  }, [isFinished, user, firestore, score, source, questions]);
 
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {

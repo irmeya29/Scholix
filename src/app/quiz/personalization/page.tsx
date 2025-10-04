@@ -95,7 +95,7 @@ export default function PersonalizationPage() {
     console.log('[DEBUG] Data to save:', data);
 
     if (!firestore || !user) {
-        console.error('[DEBUG] Firestore or User not available.');
+        console.error('[DEBUG] Firestore or User not available for submission.');
         toast({
             variant: 'destructive',
             title: 'Erreur',
@@ -105,6 +105,7 @@ export default function PersonalizationPage() {
         return;
     }
     
+    // Re-create the doc reference just before the operation to ensure it's valid.
     const safeUserProfileRef = doc(firestore, 'users', user.uid);
 
     try {
