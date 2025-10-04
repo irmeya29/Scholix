@@ -1,102 +1,81 @@
 /**
- * @file Firestore Security Rules for Scholix Application
- * @core_philosophy This ruleset enforces a strict user-ownership model for user profiles, quiz results and user scores,
- * and public read access for quiz questions.
- * @data_structure
- * - /users/{userId}: Stores user profile information.
- * - /quiz_questions/{questionId}: Stores quiz questions.
- * - /users/{userId}/quiz_results/{quizResultId}: Stores quiz results for each user.
- * - /users/{userId}/user_scores/{userScoreId}: Stores user scores.
- * @key_security_decisions
- * - User profiles, quiz results and user scores are strictly user-owned; only the authenticated user can create, read, update, and delete their respective data.
- * - Listing of user profiles and quiz results is restricted to the owner.
- * - Quiz questions are publicly readable.
- * @denormalization_for_authorization N/A (Path-based ownership is used).
- * @structural_segregation User-specific data is segregated under the /users/{userId} path.
+ * @fileoverview Firestore Security Rules for the Scholix application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles and user-question interactions.
+ * Public read access is granted for quiz questions.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles, accessible only to the user themselves.
+ * - /questions/{questionId}: Stores quiz questions, publicly readable but writable only by application code.
+ * - /users/{userId}/userQuestions/{userQuestionId}: Stores user interactions with questions, accessible only to the user.
+ *
+ * Key Security Decisions:
+ * - Users can only read and write their own profile data.
+ * - Users can read all quiz questions, but not create, update, or delete them.
+ * - Users can only read and write their own question interaction data.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces user-ownership for user profiles, allowing only the authenticated user to manage their own profile.
+     * @description Controls access to user profiles. Users can only read and write their own profile data.
      * @path /users/{userId}
-     * @allow (create) - User with UID 'user_abc' creates a profile at /users/user_abc with matching id.
-     * @allow (get, update, delete) - User with UID 'user_abc' reads/updates/deletes their profile at /users/user_abc.
-     * @deny (create) - User with UID 'user_abc' attempts to create a profile at /users/user_xyz.
-     * @deny (update, delete) - User with UID 'user_xyz' attempts to update/delete the profile at /users/user_abc.
-     * @deny (list) - Any user attempts to list user profiles.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) - Authenticated user with UID matching {userId} can create their profile.
+     * @allow (get, update, delete) - Authenticated user with UID matching {userId} can read, update, and delete their profile.
+     * @deny (create) - Authenticated user with UID not matching {userId} cannot create a profile for another user.
+     * @deny (get, update, delete) - Authenticated user with UID not matching {userId} cannot read, update, or delete another user's profile.
+     * @principle Enforces document ownership for user profiles.
      */
     match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isSignedIn() && isOwner(userId) && resource.data.id == userId;
+      allow delete: if isSignedIn() && isOwner(userId) && resource.data.id == userId;
     }
 
     /**
-     * @description Allows anyone to read quiz questions, but restricts creation, updates, and deletion.
-     * @path /quiz_questions/{questionId}
-     * @allow (get, list) - Any user can read/list quiz questions.
-     * @deny (create, update, delete) - No one can create/update/delete quiz questions.
-     * @principle Public read access with restricted write access.
+     * @description Controls access to quiz questions. All users can read questions. Write access is restricted to application code.
+     * @path /questions/{questionId}
+     * @allow (get, list) - Any user can read and list all questions.
+     * @deny (create, update, delete) - No user can create, update, or delete questions (only application code).
+     * @principle Grants public read access to questions and restricts write access.
      */
-    match /quiz_questions/{questionId} {
+    match /questions/{questionId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Enforces user-ownership for quiz results, allowing only the authenticated user to manage their own results.
-     * @path /users/{userId}/quiz_results/{quizResultId}
-     * @allow (create) - User with UID 'user_abc' creates a result at /users/user_abc/quiz_results/result_123 with matching userId.
-     * @allow (get, update, delete) - User with UID 'user_abc' reads/updates/deletes their result at /users/user_abc/quiz_results/result_123.
-     * @deny (create) - User with UID 'user_abc' attempts to create a result at /users/user_xyz/quiz_results/result_123.
-     * @deny (update, delete) - User with UID 'user_xyz' attempts to update/delete the result at /users/user_abc/quiz_results/result_123.
-     * @deny (list) - Any user attempts to list quiz results for another user.
-     * @principle Enforces document ownership for all operations.
+     * @description Controls access to user question interactions. Users can only read and write their own question interaction data.
+     * @path /users/{userId}/userQuestions/{userQuestionId}
+     * @allow (create) - Authenticated user with UID matching {userId} can create question interaction data.
+     * @allow (get, update, delete) - Authenticated user with UID matching {userId} can read, update, and delete their own question interaction data.
+     * @deny (create) - Authenticated user with UID not matching {userId} cannot create question interaction data for another user.
+     * @deny (get, update, delete) - Authenticated user with UID not matching {userId} cannot read, update, or delete another user's question interaction data.
+     * @principle Enforces document ownership for user question interactions.
      */
-    match /users/{userId}/quiz_results/{quizResultId} {
+    match /users/{userId}/userQuestions/{userQuestionId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+      function isSignedIn() {
+        return request.auth != null;
+      }
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Enforces user-ownership for user scores, allowing only the authenticated user to manage their own score.
-     * @path /users/{userId}/user_scores/{userScoreId}
-     * @allow (create) - User with UID 'user_abc' creates a score at /users/user_abc/user_scores/score_123 with matching userId.
-     * @allow (get, update, delete) - User with UID 'user_abc' reads/updates/deletes their score at /users/user_abc/user_scores/score_123.
-     * @deny (create) - User with UID 'user_abc' attempts to create a score at /users/user_xyz/user_scores/score_123.
-     * @deny (update, delete) - User with UID 'user_xyz' attempts to update/delete the score at /users/user_abc/user_scores/score_123.
-     * @deny (list) - Any user attempts to list user scores for another user.
-     * @principle Enforces document ownership for all operations.
-     */
-    match /users/{userId}/user_scores/{userScoreId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isSignedIn() && isOwner(userId) && resource.data.userId == userId;
+      allow delete: if isSignedIn() && isOwner(userId) && resource.data.userId == userId;
     }
   }
 }
