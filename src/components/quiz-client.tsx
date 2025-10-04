@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -27,9 +26,8 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, runTransaction, collection, serverTimestamp, increment, getFirestore } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
-import { updateUserProgressAction } from "@/app/user/actions";
 
 type QuizClientProps = {
   initialQuestions?: QuizQuestion[];
@@ -89,11 +87,11 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
 
   const handleCheckAnswer = () => {
     if (!selectedAnswer) return;
-    setIsAnswered(true);
     const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
     if (isCorrect) {
       setScore(score + 1);
     }
+    setIsAnswered(true); // Trigger useEffect for sounds and toast
   };
   
   useEffect(() => {
@@ -101,6 +99,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
       if (isCorrect) {
         setMascotState("happy");
+        console.log("[DEBUG] Playing correct sound...");
         if (userProfile?.soundsEnabled) {
           try {
              new Audio('/sounds/correct-answer.mp3').play();
@@ -111,6 +110,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
       } else {
         setMascotState("sad");
+        console.log("[DEBUG] Playing wrong sound...");
         if (userProfile?.soundsEnabled) {
             try {
                 new Audio('/sounds/wrong-answer.mp3').play();
@@ -156,19 +156,31 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
   useEffect(() => {
     const saveProgress = async () => {
-      if (!isFinished || !user || source !== 'online' || isSaving) return;
+      if (!isFinished || !user || source !== 'online' || isSaving || !firestore) return;
   
       setIsSaving(true);
-  
+      console.log(`[DEBUG] Starting save transaction for user: ${user.uid}`);
+      
       try {
-        const result = await updateUserProgressAction(user.uid, score, questions);
+        const userRef = doc(firestore, 'users', user.uid);
+        const quizHistoryCollectionRef = collection(userRef, 'quizHistory');
+        const newHistoryRef = doc(quizHistoryCollectionRef);
         
-        if (result.success) {
-            console.log(`[DEBUG] Transaction successfully committed for user: ${user.uid}`);
-            toast({ title: "Progression sauvegardée!" });
-        } else {
-            throw new Error(result.error || "Une erreur inconnue est survenue.");
-        }
+        await runTransaction(firestore, async (transaction) => {
+          transaction.update(userRef, {
+            score: increment(score),
+            xp: increment(score * 10),
+            quizzesCompleted: increment(1),
+          });
+          transaction.set(newHistoryRef, {
+            questions,
+            score,
+            date: serverTimestamp(),
+          });
+        });
+
+        console.log(`[DEBUG] Transaction successfully committed for user: ${user.uid}`);
+        toast({ title: "Progression sauvegardée!" });
   
       } catch (error: any) {
         console.error("[DEBUG] Transaction failed: ", error);
@@ -186,7 +198,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       saveProgress();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, score, source, questions]);
+  }, [isFinished, user, score, source, questions, firestore]);
 
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {

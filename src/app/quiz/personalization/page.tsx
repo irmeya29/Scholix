@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -7,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -23,7 +21,6 @@ import { useDoc } from '@/firebase/firestore/use-doc';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { updateUserPreferencesAction } from '@/app/user/actions';
 
 const profileSchema = z.object({
   username: z.string().min(3, { message: 'Le pseudo doit contenir au moins 3 caractères.' }),
@@ -91,7 +88,7 @@ export default function PersonalizationPage() {
   }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
-    if (!user) {
+    if (!firestore || !user) {
       toast({
         variant: 'destructive',
         title: 'Erreur',
@@ -100,16 +97,18 @@ export default function PersonalizationPage() {
       return;
     }
     setIsSubmitting(true);
+    console.log('[DEBUG] Attempting to update profile for user:', user.uid);
+    console.log('[DEBUG] Data to be saved:', data);
     try {
-      const result = await updateUserPreferencesAction(user.uid, data);
-      if (result.success) {
-        toast({
-          title: 'Profil mis à jour !',
-          description: 'Vos informations ont été sauvegardées.',
-        });
-      } else {
-        throw new Error(result.error || 'Une erreur inconnue est survenue.');
-      }
+      const userRef = doc(firestore, 'users', user.uid);
+      await updateDoc(userRef, {
+        ...data,
+        lastUpdate: serverTimestamp(),
+      });
+      toast({
+        title: 'Profil mis à jour !',
+        description: 'Vos informations ont été sauvegardées.',
+      });
     } catch (error: any) {
       console.error('[DEBUG] Error updating profile:', error);
       toast({

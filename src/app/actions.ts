@@ -7,7 +7,7 @@ import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/
 import type { QuizQuestion } from "@/lib/types";
 
 // This file is now ONLY for GenAI-related server actions.
-// All database operations have been moved to their own dedicated server action file.
+// All database operations have been moved to be client-side.
 
 /**
  * Generates a full quiz with multiple-choice options.
