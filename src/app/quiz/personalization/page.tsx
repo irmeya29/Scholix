@@ -88,7 +88,9 @@ export default function PersonalizationPage() {
   }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
+    console.log('[DEBUG] Personnalization onSubmit triggered.');
     if (!firestore || !user) {
+      console.error('[DEBUG] Firestore or User not available.');
       toast({
         variant: 'destructive',
         title: 'Erreur',
@@ -97,24 +99,26 @@ export default function PersonalizationPage() {
       return;
     }
     setIsSubmitting(true);
-    console.log('[PREFS-SAVE-DEBUG] Attempting to update profile for user:', user.uid);
-    console.log('[PREFS-SAVE-DEBUG] Data to be saved:', data);
+    console.log('[DEBUG] Attempting to update profile for user:', user.uid);
+    console.log('[DEBUG] Data to be saved:', data);
     try {
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         ...data,
         lastUpdate: serverTimestamp(),
       });
-      console.log('[PREFS-SAVE-DEBUG] Profile update successful.');
+      console.log('[DEBUG] Profile update successful.');
       toast({
         title: 'Profil mis à jour !',
         description: 'Vos informations ont été sauvegardées.',
       });
     } catch (error: any) {
-      console.error('[PREFS-SAVE-DEBUG] Error updating profile:', error);
+      console.error('[FATAL_DEBUG] Error updating profile:', error);
+      console.error('[FATAL_DEBUG] Error Code:', error.code);
+      console.error('[FATAL_DEBUG] Error Message:', error.message);
       toast({
         variant: 'destructive',
-        title: 'Erreur',
+        title: 'Erreur de sauvegarde',
         description: `Impossible de mettre à jour le profil. Erreur: ${error.message}`,
       });
     } finally {

@@ -26,7 +26,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, updateDoc, collection, serverTimestamp, increment, addDoc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, updateDoc, collection, serverTimestamp, increment, addDoc } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
 
 type QuizClientProps = {
@@ -90,30 +90,31 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
     if (isCorrect) {
       setScore(prevScore => prevScore + 1);
-      setMascotState("happy");
-      if (userProfile?.soundsEnabled) {
-        try {
-           console.log("Playing correct sound...");
-           new Audio('/sounds/correct-answer.mp3').play();
-        } catch (e) {
-          console.error("Failed to play correct answer sound", e);
-        }
-      }
-      toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
-    } else {
-      setMascotState("sad");
-      if (userProfile?.soundsEnabled) {
-          try {
-              console.log("Playing wrong sound...");
-              new Audio('/sounds/wrong-answer.mp3').play();
-          } catch(e) {
-              console.error("Failed to play wrong answer sound", e);
-          }
-      }
-      toast({ title: "Mauvaise réponse...", variant: "destructive" });
     }
     setIsAnswered(true);
   };
+
+  useEffect(() => {
+    if (isAnswered) {
+        const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
+        if (isCorrect) {
+            setMascotState("happy");
+            if (userProfile?.soundsEnabled) {
+                console.log("[DEBUG] Playing correct sound...");
+                new Audio('/sounds/correct-answer.mp3').play().catch(e => console.error("Error playing correct sound:", e));
+            }
+            toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
+        } else {
+            setMascotState("sad");
+            if (userProfile?.soundsEnabled) {
+                console.log("[DEBUG] Playing wrong sound...");
+                new Audio('/sounds/wrong-answer.mp3').play().catch(e => console.error("Error playing wrong sound:", e));
+            }
+            toast({ title: "Mauvaise réponse...", variant: "destructive" });
+        }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAnswered]);
   
   const handleNextQuestion = () => {
     setCurrentQuestionIndex(currentQuestionIndex + 1);
@@ -141,7 +142,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       answer: currentQuestion.correctAnswer,
     });
     setExplanation(result);
-    setIsExplanationLoading(false);
+setIsExplanationLoading(false);
     setMascotState(currentMascotState);
   };
   
@@ -150,32 +151,35 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
     
         setIsSaving(true);
-        console.log(`[QUIZ-SAVE-DEBUG] Starting save for user: ${user.uid} | Score: ${score}`);
+        console.log(`[DEBUG] Starting save for user: ${user.uid} | Score: ${score}`);
         
         try {
             const userRef = doc(firestore, 'users', user.uid);
             const quizHistoryCollectionRef = collection(userRef, 'quizHistory');
 
-            // 1. Update user profile
+            console.log('[DEBUG] 1. Updating user document...');
             await updateDoc(userRef, {
                 score: increment(score),
                 xp: increment(score * 10),
                 quizzesCompleted: increment(1),
             });
-            console.log(`[QUIZ-SAVE-DEBUG] User profile updated successfully.`);
+            console.log('[DEBUG] User document updated successfully.');
 
-            // 2. Add quiz to history
+            console.log('[DEBUG] 2. Adding quiz to history...');
             await addDoc(quizHistoryCollectionRef, {
                 questions,
                 score,
                 date: serverTimestamp(),
             });
-            console.log(`[QUIZ-SAVE-DEBUG] Quiz history added successfully.`);
+            console.log('[DEBUG] Quiz history added successfully.');
+
 
             toast({ title: "Progression sauvegardée!" });
     
         } catch (error: any) {
-            console.error("[QUIZ-SAVE-DEBUG] Firestore save failed:", error);
+            console.error("[FATAL_DEBUG] Firestore save failed:", error);
+            console.error("[FATAL_DEBUG] Error Code:", error.code);
+            console.error("[FATAL_DEBUG] Error Message:", error.message);
             toast({
                 variant: "destructive",
                 title: "Erreur de sauvegarde",
