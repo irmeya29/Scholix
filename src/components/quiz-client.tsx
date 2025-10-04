@@ -98,22 +98,22 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         setScore(score + 1);
         setMascotState("happy");
         if (userProfile?.soundsEnabled) {
-          console.log("Playing correct sound...");
+          console.log("[DEBUG] Playing correct sound...");
           try {
              new Audio('/sounds/correct-answer.mp3').play();
           } catch (e) {
-            console.error("Failed to play correct answer sound", e);
+            console.error("[DEBUG] Failed to play correct answer sound", e);
           }
         }
         toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
       } else {
         setMascotState("sad");
         if (userProfile?.soundsEnabled) {
-          console.log("Playing wrong sound...");
+          console.log("[DEBUG] Playing wrong sound...");
             try {
                 new Audio('/sounds/wrong-answer.mp3').play();
             } catch(e) {
-                console.error("Failed to play wrong answer sound", e);
+                console.error("[DEBUG] Failed to play wrong answer sound", e);
             }
         }
         toast({ title: "Mauvaise réponse...", variant: "destructive" });
@@ -157,7 +157,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
     const saveProgress = async () => {
       if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
   
-      console.log(`[Client] Quiz finished. Attempting to save progress for user: ${user.uid} with score: ${score}`);
+      console.log(`[DEBUG] Quiz finished. Attempting to save progress for user: ${user.uid} with score: ${score}`);
       setIsSaving(true);
   
       try {
@@ -166,11 +166,14 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   
         await runTransaction(firestore, async (transaction) => {
           const userDoc = await transaction.get(userRef);
-          const currentData = userDoc.data() || {};
-  
-          const newScore = (currentData.score || 0) + score;
-          const newXp = (currentData.xp || 0) + score * 10;
-          const newQuizzesCompleted = (currentData.quizzesCompleted || 0) + 1;
+          
+          const currentScore = userDoc.data()?.score || 0;
+          const currentXp = userDoc.data()?.xp || 0;
+          const currentQuizzesCompleted = userDoc.data()?.quizzesCompleted || 0;
+
+          const newScore = currentScore + score;
+          const newXp = currentXp + score * 10;
+          const newQuizzesCompleted = currentQuizzesCompleted + 1;
   
           transaction.update(userRef, {
             score: newScore,
@@ -187,15 +190,15 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
           });
         });
   
-        console.log(`[Client] Transaction successfully committed for user: ${user.uid}`);
+        console.log(`[DEBUG] Transaction successfully committed for user: ${user.uid}`);
         toast({ title: "Progression sauvegardée!" });
   
       } catch (error: any) {
-        console.error("[Client] Transaction failed: ", error);
+        console.error("[DEBUG] Transaction failed: ", error);
         toast({
           variant: "destructive",
           title: "Erreur de sauvegarde",
-          description: error.message || "Votre progression n'a pas pu être sauvegardée.",
+          description: "Votre progression n'a pas pu être sauvegardée.",
         });
       } finally {
         setIsSaving(false);
@@ -206,7 +209,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       saveProgress();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished]);
+  }, [isFinished, user, firestore, score, source, questions, isSaving]);
 
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {

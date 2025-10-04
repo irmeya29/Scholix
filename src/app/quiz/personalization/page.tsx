@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -90,8 +91,11 @@ export default function PersonalizationPage() {
 
   const onSubmit = async (data: ProfileFormValues) => {
     setIsSubmitting(true);
-    // Re-check for firestore and user on submit
+    console.log('[DEBUG] Attempting to save preferences for user:', user?.uid);
+    console.log('[DEBUG] Data to save:', data);
+
     if (!firestore || !user) {
+        console.error('[DEBUG] Firestore or User not available.');
         toast({
             variant: 'destructive',
             title: 'Erreur',
@@ -101,7 +105,6 @@ export default function PersonalizationPage() {
         return;
     }
     
-    // Re-create doc ref to ensure it's valid
     const safeUserProfileRef = doc(firestore, 'users', user.uid);
 
     try {
@@ -111,7 +114,7 @@ export default function PersonalizationPage() {
         description: 'Vos informations ont été sauvegardées.',
       });
     } catch (error: any) {
-      console.error('Error updating profile:', error);
+      console.error('[DEBUG] Error updating profile:', error);
       toast({
         variant: 'destructive',
         title: 'Erreur',
