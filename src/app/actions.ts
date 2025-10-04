@@ -1,6 +1,9 @@
 // src/app/actions.ts
 "use server";
 
+// IMPORTANT: Load environment variables for server-side code.
+require('dotenv').config();
+
 import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flows/generate-quiz-questions";
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
@@ -11,18 +14,31 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 // IMPORTANT: Do not import from the barrel file `@/firebase`, it will cause a circular dependency.
 
 // Helper function to initialize Firebase Admin SDK
-function initializeAdminApp() {
-  if (getApps().length) {
-    return getApps()[0];
+function initializeAdminApp(): App {
+  const existingApps = getApps();
+  if (existingApps.length) {
+    return existingApps[0];
   }
   
-  // This environment variable is a JSON string of the service account key.
-  // It needs to be set in the deployment environment.
-  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY as string);
+  console.log("Attempting to initialize Firebase Admin SDK...");
 
-  return initializeApp({
-    credential: cert(serviceAccount)
-  });
+  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+
+  if (!serviceAccountKey) {
+    console.error("FIREBASE_SERVICE_ACCOUNT_KEY environment variable is not set.");
+    throw new Error("Server configuration error: Missing service account key.");
+  }
+
+  try {
+    const serviceAccount = JSON.parse(serviceAccountKey);
+    console.log("Successfully parsed service account key.");
+    return initializeApp({
+      credential: cert(serviceAccount)
+    });
+  } catch (e: any) {
+    console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY or initialize app:", e.message);
+    throw new Error("Server configuration error: Invalid service account key.");
+  }
 }
 
 
@@ -69,6 +85,7 @@ type UpdateUserProgressInput = {
 };
 
 export async function updateUserProgressAction({ userId, score, questions }: UpdateUserProgressInput): Promise<{ success: boolean; error?: string }> {
+    console.log(`[Server Action] Received request to update progress for user: ${userId} with score: ${score}`);
     try {
         const adminApp = initializeAdminApp();
         const firestore = getFirestore(adminApp);
@@ -76,8 +93,8 @@ export async function updateUserProgressAction({ userId, score, questions }: Upd
         const userRef = firestore.collection("users").doc(userId);
         const quizHistoryCollectionRef = userRef.collection("quizHistory");
 
+        // Use FieldValue.increment for atomic updates
         await firestore.runTransaction(async (transaction) => {
-            // Atomically update the user's progress using FieldValue.increment
             transaction.update(userRef, {
                 score: FieldValue.increment(score),
                 xp: FieldValue.increment(score * 10), // 10 XP per correct answer
@@ -93,11 +110,12 @@ export async function updateUserProgressAction({ userId, score, questions }: Upd
                 date: FieldValue.serverTimestamp()
             });
         });
-
+        
+        console.log(`[Server Action] Successfully updated progress for user: ${userId}`);
         return { success: true };
 
     } catch (e: any) {
-        console.error("updateUserProgressAction Transaction failed: ", e);
+        console.error("[Server Action] Transaction failed: ", e);
         return { success: false, error: e.message || "La transaction a échoué." };
     }
 }

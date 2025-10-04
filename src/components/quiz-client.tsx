@@ -85,12 +85,15 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   const handleCheckAnswer = () => {
     if (!selectedAnswer) return;
     setIsAnswered(true);
+    // State change will trigger the useEffect below
   };
   
   // This useEffect triggers sounds and state changes AFTER the answer is checked.
   useEffect(() => {
     if (isAnswered) {
-      if (selectedAnswer === currentQuestion.correctAnswer) {
+      const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
+      if (isCorrect) {
+        console.log("Correct answer selected. Playing sound...");
         setScore(score + 1);
         setMascotState("happy");
         if (userProfile?.soundsEnabled) {
@@ -102,6 +105,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         }
         toast({ title: "Bonne réponse!", className: "bg-green-100 dark:bg-green-900 border-green-400" });
       } else {
+        console.log("Wrong answer selected. Playing sound...");
         setMascotState("sad");
         if (userProfile?.soundsEnabled) {
             try {
@@ -149,6 +153,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
   useEffect(() => {
     const saveProgress = async () => {
       if (isFinished && user && questions.length > 0 && source === 'online' && !isSaving) {
+        console.log("Quiz finished. Attempting to save progress...");
         setIsSaving(true);
         const result = await updateUserProgressAction({
             userId: user.uid,
@@ -157,9 +162,10 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
         });
         
         if (result.success) {
+            console.log("Progress saved successfully!");
             toast({ title: "Progression sauvegardée!" });
         } else {
-            console.error("Save progress failed:", result.error);
+            console.error("Save progress failed from server:", result.error);
             toast({ variant: "destructive", title: "Erreur de sauvegarde", description: result.error || "Votre progression n'a pas pu être sauvegardée."});
         }
         setIsSaving(false);
