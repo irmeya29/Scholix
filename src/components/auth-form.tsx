@@ -87,6 +87,7 @@ export default function AuthForm() {
     }
 
     const profileData = {
+      id: user.uid, // This was the missing line
       email: user.email,
       username: username || user.displayName || user.email?.split('@')[0],
       country: 'BF',
@@ -282,3 +283,5 @@ export default function AuthForm() {
     </Card>
   );
 }
+
+    
