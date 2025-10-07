@@ -50,6 +50,7 @@ export function TrainingWizard() {
   const [isFetchingCurriculum, setIsFetchingCurriculum] = useState(false);
   const [curriculumData, setCurriculumData] = useState<CurriculumTopic[] | null>(null);
   const [curriculumError, setCurriculumError] = useState<string | null>(null);
+  const [countryPopoverOpen, setCountryPopoverOpen] = useState(false);
 
   const router = useRouter();
 
@@ -180,7 +181,7 @@ export function TrainingWizard() {
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
                     <FormLabel className="text-lg font-medium">Dans quel pays étudiez-vous ?</FormLabel>
-                    <Popover>
+                    <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
@@ -197,7 +198,10 @@ export function TrainingWizard() {
                             <ScrollArea className='h-72'>
                                 <CommandGroup>
                                 {COUNTRIES.map((country) => (
-                                    <CommandItem value={country.label} key={country.value} onSelect={() => methods.setValue('country', country.value)}>
+                                    <CommandItem value={country.label} key={country.value} onSelect={() => {
+                                        methods.setValue('country', country.value);
+                                        setCountryPopoverOpen(false);
+                                    }}>
                                     <Check className={cn('mr-2 h-4 w-4', country.value === field.value ? 'opacity-100' : 'opacity-0')} />
                                     {country.label}
                                     </CommandItem>

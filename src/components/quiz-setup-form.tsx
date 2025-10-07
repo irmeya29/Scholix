@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -32,6 +33,7 @@ export function QuizSetupForm() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [hasOfflineQuiz, setHasOfflineQuiz] = useState(false);
+  const [countryPopoverOpen, setCountryPopoverOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -109,7 +111,7 @@ export function QuizSetupForm() {
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Pays</FormLabel>
-                  <Popover>
+                  <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
@@ -141,7 +143,8 @@ export function QuizSetupForm() {
                                     value={country.label}
                                     key={country.value}
                                     onSelect={() => {
-                                        form.setValue("country", country.value)
+                                        form.setValue("country", country.value);
+                                        setCountryPopoverOpen(false);
                                     }}
                                     >
                                     <Check
