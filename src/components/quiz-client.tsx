@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -148,36 +149,33 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
       answer: currentQuestion.correctAnswer,
     });
     setExplanation(result);
-setIsExplanationLoading(false);
+    setIsExplanationLoading(false);
     setMascotState(currentMascotState);
   };
   
   useEffect(() => {
     const saveProgress = async () => {
+      // Don't save for offline quizzes or if not finished
       if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
   
       setIsSaving(true);
-      console.log(`[QUIZ_SAVE] Starting save for user: ${user.uid} | Score: ${score}`);
   
       try {
-        console.log('[QUIZ_SAVE] 1. Updating user document...');
+        // 1. Update user's main profile (score, xp, etc.)
         const userRef = doc(firestore, 'users', user.uid);
-        // Use setDoc with merge:true to update or create the user's main stats
         await setDoc(userRef, {
-          score: increment(score),
-          xp: increment(score * 10),
-          quizzesCompleted: increment(1),
-        }, { merge: true });
-        console.log('[QUIZ_SAVE] User document updated successfully.');
+            score: increment(score),
+            xp: increment(score * 10), // e.g., 10 XP per correct answer
+            quizzesCompleted: increment(1),
+        }, { merge: true }); // Use merge to create if not exists, or update
   
-        console.log('[QUIZ_SAVE] 2. Adding quiz result to subcollection...');
+        // 2. Add the detailed quiz result to a subcollection for history
         const userQuestionsCollectionRef = collection(firestore, 'users', user.uid, 'userQuestions');
         await addDoc(userQuestionsCollectionRef, {
           questions,
           score,
           answeredAt: serverTimestamp(),
         });
-        console.log('[QUIZ_SAVE] Quiz history added successfully.');
   
         toast({ title: 'Progression sauvegardée !' });
   
@@ -197,7 +195,7 @@ setIsExplanationLoading(false);
       saveProgress();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, user, firestore, source, score, questions]);
+  }, [isFinished]);
 
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
