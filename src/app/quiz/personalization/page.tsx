@@ -4,7 +4,7 @@
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Loader2, Palette, User, Volume2, Save } from 'lucide-react';
+import { Loader2, Palette, User, Volume2, Save, Bot, Ghost, Heart, Rocket, Star, Sun } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,8 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useEffect } from 'react';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bot } from 'lucide-react';
-
 
 const personalizationSchema = z.object({
   username: z.string().min(3, { message: "Le pseudo doit contenir au moins 3 caractères." }),
@@ -34,6 +32,15 @@ interface UserProfile {
     theme?: string;
     soundsEnabled?: boolean;
 }
+
+const avatarOptions = [
+    { value: 'robot', label: 'Mascotte Scholix', icon: Bot },
+    { value: 'ghost', label: 'Fantôme', icon: Ghost },
+    { value: 'heart', label: 'Cœur', icon: Heart },
+    { value: 'rocket', label: 'Fusée', icon: Rocket },
+    { value: 'star', label: 'Étoile', icon: Star },
+    { value: 'sun', label: 'Soleil', icon: Sun },
+];
 
 export default function PersonalizationPage() {
   const { user, isUserLoading } = useUser();
@@ -99,7 +106,6 @@ export default function PersonalizationPage() {
     const userRef = doc(firestore, 'users', user.uid);
     console.log("[DEBUG] Document reference path:", userRef.path);
     console.log("[DEBUG] Data to save:", data);
-
 
     try {
       await setDoc(userRef, data, { merge: true });
@@ -167,7 +173,7 @@ export default function PersonalizationPage() {
                             render={({ field }) => (
                                 <FormItem>
                                      <div className="flex items-center gap-4">
-                                        <Bot className="h-6 w-6 text-muted-foreground" />
+                                        <User className="h-6 w-6 text-muted-foreground" />
                                         <div className="flex-1">
                                             <FormLabel>Personnage (Avatar)</FormLabel>
                                             <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
@@ -175,8 +181,14 @@ export default function PersonalizationPage() {
                                                 <SelectTrigger><SelectValue placeholder="Choisissez un personnage" /></SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent>
-                                                    <SelectItem value="robot">Mascotte Scholix</SelectItem>
-                                                    <SelectItem value="user-icon" disabled>Icône simple (bientôt)</SelectItem>
+                                                    {avatarOptions.map(option => (
+                                                        <SelectItem key={option.value} value={option.value}>
+                                                            <div className="flex items-center gap-2">
+                                                                <option.icon className="h-5 w-5" />
+                                                                <span>{option.label}</span>
+                                                            </div>
+                                                        </SelectItem>
+                                                    ))}
                                                 </SelectContent>
                                             </Select>
                                             <FormDescription>Le personnage qui vous représente dans l'application.</FormDescription>

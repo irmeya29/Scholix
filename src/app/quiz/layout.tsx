@@ -7,10 +7,15 @@ import {
   Book,
   Bot,
   CircleUser,
+  Ghost,
+  Heart,
   Home,
   LineChart,
   Menu,
+  Rocket,
   Settings,
+  Star,
+  Sun,
   User as UserIcon,
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
@@ -36,6 +41,15 @@ interface UserProfile {
   avatar?: string;
 }
 
+const AVATAR_MAP: Record<string, React.ReactNode> = {
+    robot: <Mascot state="idle" />,
+    ghost: <Ghost className="h-5 w-5" />,
+    heart: <Heart className="h-5 w-5" />,
+    rocket: <Rocket className="h-5 w-5" />,
+    star: <Star className="h-5 w-5" />,
+    sun: <Sun className="h-5 w-5" />,
+};
+
 function UserProfileDisplay() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
@@ -60,11 +74,11 @@ function UserProfileDisplay() {
       <DropdownMenuTrigger asChild>
         <Button variant="secondary" size="icon" className="rounded-full">
           <Avatar className="h-8 w-8">
-            {profile?.avatar === 'robot' ? (
-                <Mascot state="idle" />
-            ) : (
+             {profile?.avatar && AVATAR_MAP[profile.avatar] ? (
+                 AVATAR_MAP[profile.avatar]
+             ) : (
                 <AvatarFallback><UserIcon className="h-5 w-5" /></AvatarFallback>
-            )}
+             )}
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
@@ -74,7 +88,9 @@ function UserProfileDisplay() {
         <DropdownMenuItem asChild>
             <Link href="/quiz/personalization">Paramètres</Link>
         </DropdownMenuItem>
-        <DropdownMenuItem>Support</DropdownMenuItem>
+        <DropdownMenuItem asChild>
+            <a href="mailto:support@scholix.app">Support</a>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/">Se déconnecter</Link>
@@ -105,10 +121,12 @@ export default function DashboardLayout({
               <ScholixLogo className="h-8 w-8 text-primary" />
               <span className="">Scholix</span>
             </Link>
+            {/* 
             <Button variant="outline" size="icon" className="ml-auto h-8 w-8">
               <Bell className="h-4 w-4" />
               <span className="sr-only">Toggle notifications</span>
             </Button>
+             */}
           </div>
           <div className="flex-1">
             <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
