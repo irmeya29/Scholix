@@ -1,7 +1,7 @@
 'use client';
 
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -56,13 +56,20 @@ export default function PersonalizationPage() {
   useEffect(() => {
     if (userProfile) {
         form.reset({
-            username: userProfile.username || '',
+            username: userProfile.username || user?.displayName || '',
             avatar: userProfile.avatar || 'robot',
             theme: userProfile.theme || 'theme-scholix-light',
             soundsEnabled: userProfile.soundsEnabled !== false,
         });
+    } else if (user) {
+        form.reset({
+            username: user.displayName || '',
+            avatar: 'robot',
+            theme: 'theme-scholix-light',
+            soundsEnabled: true,
+        });
     }
-  }, [userProfile, form]);
+  }, [userProfile, user, form]);
   
   useEffect(() => {
     const subscription = form.watch((value) => {
@@ -90,19 +97,20 @@ export default function PersonalizationPage() {
     console.log('[DEBUG] Data to save:', data);
 
     try {
-      await updateDoc(userRef, data);
-      console.log('[SUCCESS_DEBUG] Document updated successfully!');
+      // Use setDoc with merge:true to create the document if it doesn't exist, or update it if it does.
+      await setDoc(userRef, data, { merge: true });
+      console.log('[SUCCESS_DEBUG] Document created/updated successfully!');
       toast({
         title: 'Succès !',
         description: 'Vos préférences ont été sauvegardées.',
         className: 'bg-green-100 dark:bg-green-900 border-green-400',
       });
     } catch (error: any) {
-      console.error('[FATAL_DEBUG] Error updating document:', error);
+      console.error('[FATAL_DEBUG] Error saving document:', error);
       toast({
         variant: 'destructive',
         title: 'Erreur de Sauvegarde',
-        description: `La sauvegarde a échoué. Voir la console pour les détails.`,
+        description: `La sauvegarde a échoué : ${error.message}`,
       });
     }
   };
@@ -145,7 +153,7 @@ export default function PersonalizationPage() {
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>Avatar</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                             <FormControl>
                             <SelectTrigger><SelectValue placeholder="Choisissez un avatar" /></SelectTrigger>
                             </FormControl>
@@ -165,7 +173,7 @@ export default function PersonalizationPage() {
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>Thème Visuel</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                             <FormControl>
                             <SelectTrigger><SelectValue placeholder="Choisissez un thème" /></SelectTrigger>
                             </FormControl>

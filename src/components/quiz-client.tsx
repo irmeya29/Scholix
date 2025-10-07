@@ -26,7 +26,7 @@ import {
   } from "@/components/ui/accordion"
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, updateDoc, collection, serverTimestamp, increment, addDoc } from 'firebase/firestore';
+import { doc, collection, serverTimestamp, increment, addDoc, setDoc } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
 
 type QuizClientProps = {
@@ -162,14 +162,15 @@ setIsExplanationLoading(false);
       try {
         console.log('[QUIZ_SAVE] 1. Updating user document...');
         const userRef = doc(firestore, 'users', user.uid);
-        await updateDoc(userRef, {
+        // Use setDoc with merge:true to update or create the user's main stats
+        await setDoc(userRef, {
           score: increment(score),
           xp: increment(score * 10),
           quizzesCompleted: increment(1),
-        });
+        }, { merge: true });
         console.log('[QUIZ_SAVE] User document updated successfully.');
   
-        console.log('[QUIZ_SAVE] 2. Adding to subcollection...');
+        console.log('[QUIZ_SAVE] 2. Adding quiz result to subcollection...');
         const userQuestionsCollectionRef = collection(firestore, 'users', user.uid, 'userQuestions');
         await addDoc(userQuestionsCollectionRef, {
           questions,
@@ -185,7 +186,7 @@ setIsExplanationLoading(false);
         toast({
           variant: 'destructive',
           title: 'Erreur de sauvegarde',
-          description: `Votre progression n'a pas pu être sauvegardée. Voir la console pour les détails.`,
+          description: `Votre progression n'a pas pu être sauvegardée. Erreur: ${error.message}`,
         });
       } finally {
         setIsSaving(false);
