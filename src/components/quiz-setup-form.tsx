@@ -59,6 +59,7 @@ export function QuizSetupForm() {
     }
     if (selectedClass.level === 'secondaire') return SUBJECTS.secondaire;
     if (selectedClass.level === 'technique') return [...SUBJECTS.secondaire, ...SUBJECTS.technique];
+    if (selectedClass.level === 'informatique') return SUBJECTS.informatique;
     
     return [];
   }, [selectedClassValue]);
