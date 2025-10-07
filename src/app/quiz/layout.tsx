@@ -42,7 +42,7 @@ interface UserProfile {
 }
 
 const AVATAR_MAP: Record<string, React.ReactNode> = {
-    robot: <Mascot state="idle" />,
+    robot: <Mascot state="idle" className="h-full w-full" />,
     ghost: <Ghost className="h-5 w-5" />,
     heart: <Heart className="h-5 w-5" />,
     rocket: <Rocket className="h-5 w-5" />,
@@ -60,6 +60,8 @@ function UserProfileDisplay() {
   }, [firestore, user]);
 
   const { data: profile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+  
+  const selectedAvatar = profile?.avatar ? AVATAR_MAP[profile.avatar] : null;
 
   if (isUserLoading || isProfileLoading) {
     return (
@@ -74,11 +76,8 @@ function UserProfileDisplay() {
       <DropdownMenuTrigger asChild>
         <Button variant="secondary" size="icon" className="rounded-full">
           <Avatar className="h-8 w-8">
-             {profile?.avatar && AVATAR_MAP[profile.avatar] ? (
-                 AVATAR_MAP[profile.avatar]
-             ) : (
-                <AvatarFallback><UserIcon className="h-5 w-5" /></AvatarFallback>
-             )}
+             {selectedAvatar}
+             <AvatarFallback><UserIcon className="h-5 w-5" /></AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
