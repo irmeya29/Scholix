@@ -31,6 +31,10 @@ export const CLASSES = [
     { value: '2nde-tech', label: 'Seconde Technique', level: 'technique' },
     { value: '1ere-tech', label: 'Première Technique', level: 'technique' },
     { value: 'Tle-tech', label: 'Terminale Technique', level: 'technique' },
+    // Informatique
+    { value: 'info-debutant', label: 'Informatique - Débutant', level: 'informatique' },
+    { value: 'info-intermediaire', label: 'Informatique - Intermédiaire', level: 'informatique' },
+    { value: 'info-avance', label: 'Informatique - Avancé', level: 'informatique' },
 ];
 
 export const SUBJECTS = {
@@ -100,12 +104,23 @@ export const SUBJECTS = {
         { value: 'svt', label: 'Sciences de la Vie et de la Terre' },
         { value: 'physique-chimie', label: 'Physique-Chimie' },
         { value: 'anglais', label: 'Anglais' },
+        { value: 'philosophie', label: 'Philosophie' },
     ],
     technique: [
         { value: 'maths-tech', label: 'Mathématiques Techniques' },
         { value: 'dessin-tech', label: 'Dessin Technique' },
         { value: 'mecanique', label: 'Mécanique' },
         { value: 'electronique', label: 'Électronique' },
+        { value: 'electrotechnique', label: 'Électrotechnique' },
         { value: 'genie-civil', label: 'Génie Civil' },
+        { value: 'informatique-industrielle', label: 'Informatique Industrielle' },
     ],
+    informatique: [
+        { value: 'algorithmique', label: 'Algorithmique et Logique' },
+        { value: 'langage-c', label: 'Langage C' },
+        { value: 'html-css', label: 'HTML / CSS' },
+        { value: 'javascript', label: 'JavaScript' },
+        { value: 'bases-de-donnees', label: 'Bases de Données (SQL)' },
+        { value: 'reseaux', label: 'Réseaux Informatiques' },
+    ]
 };
