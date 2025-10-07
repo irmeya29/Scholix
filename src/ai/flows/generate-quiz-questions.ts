@@ -66,6 +66,14 @@ const generateQuizQuestionsFlow = ai.defineFlow(
     name: 'generateQuizQuestionsFlow',
     inputSchema: GenerateQuizQuestionsInputSchema,
     outputSchema: GenerateQuizQuestionsOutputSchema,
+    // Add retry logic for transient errors like model overload
+    retry: {
+        maxAttempts: 2,
+        backoff: {
+          delay: '2s',
+          multiplier: 2
+        }
+    }
   },
   async input => {
     const {output} = await prompt(input);

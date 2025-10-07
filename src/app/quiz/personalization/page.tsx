@@ -1,19 +1,21 @@
+
 'use client';
 
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Palette, User, Volume2, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useEffect } from 'react';
 import { useDoc } from '@/firebase/firestore/use-doc';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const personalizationSchema = z.object({
   username: z.string().min(3, { message: "Le pseudo doit contenir au moins 3 caractères." }),
@@ -72,8 +74,8 @@ export default function PersonalizationPage() {
   }, [userProfile, user, form]);
   
   useEffect(() => {
-    const subscription = form.watch((value) => {
-        if(value.theme) {
+    const subscription = form.watch((value, { name }) => {
+        if(name === 'theme' && value.theme) {
             document.documentElement.className = value.theme;
         }
     });
@@ -91,22 +93,16 @@ export default function PersonalizationPage() {
       return;
     }
     
-    console.log('[DEBUG] Starting preference save for user:', user.uid);
     const userRef = doc(firestore, 'users', user.uid);
-    console.log('[DEBUG] Document reference path:', userRef.path);
-    console.log('[DEBUG] Data to save:', data);
 
     try {
-      // Use setDoc with merge:true to create the document if it doesn't exist, or update it if it does.
       await setDoc(userRef, data, { merge: true });
-      console.log('[SUCCESS_DEBUG] Document created/updated successfully!');
       toast({
         title: 'Succès !',
         description: 'Vos préférences ont été sauvegardées.',
         className: 'bg-green-100 dark:bg-green-900 border-green-400',
       });
     } catch (error: any) {
-      console.error('[FATAL_DEBUG] Error saving document:', error);
       toast({
         variant: 'destructive',
         title: 'Erreur de Sauvegarde',
@@ -127,90 +123,129 @@ export default function PersonalizationPage() {
 
   return (
     <>
-      <div className="flex items-center">
+      <div className="flex items-center mb-6">
         <h1 className="text-lg font-semibold md:text-2xl">Personnalisation</h1>
       </div>
-      <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm p-8">
+      <div className="flex flex-1 justify-center">
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 w-full max-w-lg">
-                <FormField
-                    control={form.control}
-                    name="username"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Pseudo</FormLabel>
-                        <FormControl>
-                            <Input placeholder="Votre pseudo" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
+            <form onSubmit={form.handleSubmit(onSubmit)} className="w-full max-w-2xl space-y-8">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Profil Utilisateur</CardTitle>
+                        <CardDescription>Gérez vos informations de profil public.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <FormField
+                            control={form.control}
+                            name="username"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <div className="flex items-center gap-4">
+                                        <User className="h-6 w-6 text-muted-foreground" />
+                                        <div className="flex-1">
+                                            <FormLabel>Pseudo</FormLabel>
+                                            <FormControl>
+                                                <Input placeholder="Votre pseudo" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </div>
+                                    </div>
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="avatar"
+                            render={({ field }) => (
+                                <FormItem>
+                                     <div className="flex items-center gap-4">
+                                        <User className="h-6 w-6 text-muted-foreground" />
+                                        <div className="flex-1">
+                                            <FormLabel>Avatar</FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                                                <FormControl>
+                                                <SelectTrigger><SelectValue placeholder="Choisissez un avatar" /></SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="robot">Mascotte Scholix</SelectItem>
+                                                    <SelectItem value="user-icon" disabled>Icône utilisateur (bientôt)</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <FormDescription>L'avatar affiché dans l'application.</FormDescription>
+                                            <FormMessage />
+                                        </div>
+                                    </div>
+                                </FormItem>
+                            )}
+                        />
+                    </CardContent>
+                </Card>
 
-                <FormField
-                    control={form.control}
-                    name="avatar"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Avatar</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                            <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Choisissez un avatar" /></SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                <SelectItem value="robot">Mascotte Scholix</SelectItem>
-                                <SelectItem value="user-icon" disabled>Icône utilisateur (bientôt)</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
-                <FormField
-                    control={form.control}
-                    name="theme"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Thème Visuel</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                            <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Choisissez un thème" /></SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                <SelectItem value="theme-scholix-light">Scholix Clair</SelectItem>
-                                <SelectItem value="theme-scholix-dark">Scholix Sombre</SelectItem>
-                                <SelectItem value="theme-forest">Forêt</SelectItem>
-                                <SelectItem value="theme-ocean">Océan</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
-                <FormField
-                    control={form.control}
-                    name="soundsEnabled"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                            <div className="space-y-0.5">
-                                <FormLabel className="text-base">
-                                Activer les sons
-                                </FormLabel>
-                            </div>
-                            <FormControl>
-                                <Switch
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                                />
-                            </FormControl>
-                        </FormItem>
-                    )}
-                />
-
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                    {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Apparence</CardTitle>
+                        <CardDescription>Personnalisez l'apparence de l'application.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <FormField
+                            control={form.control}
+                            name="theme"
+                            render={({ field }) => (
+                                <FormItem>
+                                     <div className="flex items-center gap-4">
+                                        <Palette className="h-6 w-6 text-muted-foreground" />
+                                        <div className="flex-1">
+                                            <FormLabel>Thème Visuel</FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                                                <FormControl>
+                                                    <SelectTrigger><SelectValue placeholder="Choisissez un thème" /></SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="theme-scholix-light">Scholix Clair</SelectItem>
+                                                    <SelectItem value="theme-scholix-dark">Scholix Sombre</SelectItem>
+                                                    <SelectItem value="theme-forest">Forêt</SelectItem>
+                                                    <SelectItem value="theme-ocean">Océan</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                             <FormDescription>Choisissez votre palette de couleurs préférée.</FormDescription>
+                                            <FormMessage />
+                                        </div>
+                                    </div>
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="soundsEnabled"
+                            render={({ field }) => (
+                                <FormItem>
+                                     <div className="flex items-center gap-4">
+                                        <Volume2 className="h-6 w-6 text-muted-foreground" />
+                                        <div className="flex-1">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <FormLabel>Effets Sonores</FormLabel>
+                                                    <FormDescription>
+                                                        Activer ou désactiver les sons pour les bonnes/mauvaises réponses.
+                                                    </FormDescription>
+                                                </div>
+                                                <FormControl>
+                                                    <Switch
+                                                    checked={field.value}
+                                                    onCheckedChange={field.onChange}
+                                                    />
+                                                </FormControl>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </FormItem>
+                            )}
+                        />
+                    </CardContent>
+                </Card>
+                
+                <Button type="submit" disabled={form.formState.isSubmitting} className="w-full" size="lg">
+                    {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                     Sauvegarder les préférences
                 </Button>
             </form>

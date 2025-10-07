@@ -1,3 +1,4 @@
+
 // src/components/help-dialog.tsx
 'use client';
 
@@ -7,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   Accordion,
@@ -57,6 +59,9 @@ export function HelpDialog() {
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Centre d'aide</DialogTitle>
+           <DialogDescription>
+            Trouvez les réponses à vos questions ici.
+          </DialogDescription>
         </DialogHeader>
         <div className="py-4">
             <h4 className="text-lg font-semibold mb-2">Questions fréquentes</h4>
