@@ -3,54 +3,47 @@
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for user profiles and user-question interactions.
- * Questions are publicly readable but only writable by trusted application code.
+ * Public read access is granted for quiz questions. Write access to questions is implicitly restricted
+ * to backend services.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles.
- * - /questions/{questionId}: Stores quiz questions.
- * - /users/{userId}/userQuestions/{userQuestionId}: Stores user interactions with questions.
+ * - /users/{userId}: Stores user profiles, accessible only to the user themselves.
+ * - /questions/{questionId}: Stores quiz questions, publicly readable, writeable by backend only.
+ * - /users/{userId}/userQuestions/{userQuestionId}: Stores user-question interactions, accessible only to the user themselves.
  *
  * Key Security Decisions:
- * - Users can only read and write their own profiles.
- * - Questions are publicly readable. Writes to questions are disallowed to all client requests.
- * - Users can only read and write their own user-question interactions.
- * - Listing of questions is allowed for all users.
- * - Listing of userQuestions is allowed only for the owning user.
+ * - User listing is implicitly denied (no `allow list` rule on `/users`).
+ * - Questions are publicly readable to simplify the application's data fetching logic.
+ * - All write operations are protected by authorization checks based on user ID or ownership.
  *
  * Denormalization for Authorization:
- * The 'UserQuestion' documents are stored as subcollections of the 'users' collection to
- * simplify access control based on user ID. This avoids the need for complex queries or
- * additional reads to verify ownership.
+ * The data structure is designed to avoid any `get()` calls in the security rules. User-specific data is nested under the `/users/{userId}` path, allowing for simple ownership checks.
  *
  * Structural Segregation:
- * The application separates user-specific data (user profiles and user-question interactions)
- * from public data (questions) using different collections with distinct access rules.
+ * Public (questions) and private (user data) are stored in separate collections with different security profiles.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profiles.
+     * @description Controls access to user profile documents. Only the authenticated user can read or write their own profile.
      * @path /users/{userId}
-     * @allow (create) User with ID 'user123' can create their own profile.
-     * @allow (get) User with ID 'user123' can read their own profile.
-     * @allow (update) User with ID 'user123' can update their own profile.
-     * @allow (delete) User with ID 'user123' can delete their own profile.
-     * @deny (create) User with ID 'user456' cannot create a profile with ID 'user123'.
-     * @deny (get) User with ID 'user456' cannot read the profile of user 'user123'.
+     * @allow (create) - An authenticated user can create their own profile if the userId matches their auth.uid.
+     * @allow (get, update, delete) - An authenticated user can read, update, or delete their own profile if the userId matches their auth.uid and the document exists.
+     * @deny (create, update, delete) - Any user attempts to modify or delete another user's profile.
      * @principle Enforces document ownership for all operations on user profiles.
      */
     match /users/{userId} {
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isOwner(userId);
+      allow get: if isExistingOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
@@ -58,14 +51,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Controls access to quiz questions.
+     * @description Controls access to question documents. All users can read questions. Write access is implicitly restricted to backend services.
      * @path /questions/{questionId}
-     * @allow (get) Any user can read a question.
-     * @allow (list) Any user can list questions.
-     * @deny (create) No user can create a question (only application code).
-     * @deny (update) No user can update a question (only application code).
-     * @deny (delete) No user can delete a question (only application code).
-     * @principle Allows public read access to questions, restricts write access to trusted application code.
+     * @allow (get, list) - Any user can read any question.
+     * @deny (create, update, delete) - No client-side creation, update, or deletion of questions.
+     * @principle Allows public read access to questions.
      */
     match /questions/{questionId} {
       allow get, list: if true;
@@ -73,26 +63,23 @@ service cloud.firestore {
     }
 
     /**
-     * @description Controls access to user-question interactions.
+     * @description Controls access to user-question interaction documents. Only the authenticated user can read or write their own interactions.
      * @path /users/{userId}/userQuestions/{userQuestionId}
-     * @allow (create) User with ID 'user123' can create a userQuestion under their profile.
-     * @allow (get) User with ID 'user123' can read a userQuestion under their profile.
-     * @allow (update) User with ID 'user123' can update a userQuestion under their profile.
-     * @allow (delete) User with ID 'user123' can delete a userQuestion under their profile.
-     * @deny (create) User with ID 'user456' cannot create a userQuestion under user 'user123'.
-     * @deny (get) User with ID 'user456' cannot read a userQuestion under user 'user123'.
+     * @allow (create) - An authenticated user can create a userQuestion if the userId matches their auth.uid.
+     * @allow (get, update, delete) - An authenticated user can read, update, or delete their own userQuestions if the userId matches their auth.uid and the document exists.
+     * @deny (create, update, delete) - Any user attempts to modify or delete another user's userQuestions.
      * @principle Enforces document ownership for all operations on user-question interactions.
      */
     match /users/{userId}/userQuestions/{userQuestionId} {
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isOwner(userId);
+      allow get: if isExistingOwner(userId);
       allow list: if isOwner(userId);
       allow create: if isOwner(userId) && request.resource.data.userId == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
