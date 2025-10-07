@@ -65,16 +65,20 @@ export default function PersonalizationPage() {
   }, [userProfile, form]);
   
   useEffect(() => {
-    const theme = form.watch('theme');
-    document.documentElement.className = theme;
-  }, [form.watch('theme')]);
+    const subscription = form.watch((value) => {
+        if(value.theme) {
+            document.documentElement.className = value.theme;
+        }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
 
 
   const onSubmit = async (data: PersonalizationFormValues) => {
-    console.log('[DEBUG] Début de la sauvegarde des préférences.');
+    console.log('[DEBUG] Starting preference save...');
 
     if (!user || !firestore) {
-      console.error('[FATAL_DEBUG] Utilisateur ou Firestore non disponible.', { user, firestore });
+      console.error('[FATAL_DEBUG] User or Firestore not available.');
       toast({
         variant: 'destructive',
         title: 'Erreur Critique',
@@ -84,19 +88,19 @@ export default function PersonalizationPage() {
     }
     
     const userRef = doc(firestore, 'users', user.uid);
-    console.log('[DEBUG] Référence du document:', userRef.path);
-    console.log('[DEBUG] Données à sauvegarder:', data);
+    console.log('[DEBUG] Document reference path:', userRef.path);
+    console.log('[DEBUG] Data to save:', data);
 
     try {
       await updateDoc(userRef, data);
-      console.log('[SUCCESS_DEBUG] Le document a été mis à jour avec succès !');
+      console.log('[SUCCESS_DEBUG] Document updated successfully!');
       toast({
         title: 'Succès !',
         description: 'Vos préférences ont été sauvegardées.',
         className: 'bg-green-100 dark:bg-green-900 border-green-400',
       });
     } catch (error: any) {
-      console.error('[FATAL_DEBUG] Erreur lors de la mise à jour du document:', error);
+      console.error('[FATAL_DEBUG] Error updating document:', error);
       toast({
         variant: 'destructive',
         title: 'Erreur de Sauvegarde',
@@ -209,3 +213,5 @@ export default function PersonalizationPage() {
     </>
   );
 }
+
+    

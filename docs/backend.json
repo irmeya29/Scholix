@@ -30,6 +30,30 @@
         "currentClass": {
           "type": "string",
           "description": "User's current class (e.g., CP1, Terminale)."
+        },
+        "score": {
+            "type": "number",
+            "description": "User's total score."
+        },
+        "xp": {
+            "type": "number",
+            "description": "User's experience points."
+        },
+        "quizzesCompleted": {
+            "type": "number",
+            "description": "Number of quizzes completed by the user."
+        },
+        "avatar": {
+            "type": "string",
+            "description": "User's chosen avatar."
+        },
+        "theme": {
+            "type": "string",
+            "description": "User's chosen theme."
+        },
+        "soundsEnabled": {
+            "type": "boolean",
+            "description": "Whether the user has sounds enabled."
         }
       },
       "required": [
@@ -37,8 +61,7 @@
         "email",
         "username",
         "country",
-        "preferredLanguage",
-        "currentClass"
+        "preferredLanguage"
       ]
     },
     "Question": {
@@ -51,29 +74,20 @@
           "type": "string",
           "description": "Unique identifier for the Question entity."
         },
-        "textFr": {
+        "question": {
           "type": "string",
-          "description": "The question text in French."
+          "description": "The question text."
         },
-        "textEn": {
-          "type": "string",
-          "description": "The question text in English."
+        "options": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Multiple choice options for the question."
         },
-        "answerFr": {
-          "type": "string",
-          "description": "The answer to the question in French."
-        },
-        "answerEn": {
-          "type": "string",
-          "description": "The answer to the question in English."
-        },
-        "explanationFr": {
-          "type": "string",
-          "description": "Explanation of the answer in French."
-        },
-        "explanationEn": {
-          "type": "string",
-          "description": "Explanation of the answer in English."
+        "correctAnswer": {
+            "type": "string",
+            "description": "The correct answer to the question."
         },
         "subject": {
           "type": "string",
@@ -86,12 +100,9 @@
       },
       "required": [
         "id",
-        "textFr",
-        "textEn",
-        "answerFr",
-        "answerEn",
-        "explanationFr",
-        "explanationEn",
+        "question",
+        "options",
+        "correctAnswer",
         "subject",
         "classLevel"
       ]
@@ -106,21 +117,16 @@
           "type": "string",
           "description": "Unique identifier for the UserQuestion entity."
         },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N UserQuestion)"
+        "questions": {
+            "type": "array",
+            "items": {
+                "$ref": "#/backend/entities/Question"
+            },
+            "description": "The list of questions in the quiz."
         },
-        "questionId": {
-          "type": "string",
-          "description": "Reference to Question. (Relationship: Question 1:N UserQuestion)"
-        },
-        "userAnswer": {
-          "type": "string",
-          "description": "The user's answer to the question."
-        },
-        "isCorrect": {
-          "type": "boolean",
-          "description": "Indicates whether the user's answer was correct."
+        "score": {
+            "type": "number",
+            "description": "The score obtained in the quiz."
         },
         "answeredAt": {
           "type": "string",
@@ -130,10 +136,8 @@
       },
       "required": [
         "id",
-        "userId",
-        "questionId",
-        "userAnswer",
-        "isCorrect",
+        "questions",
+        "score",
         "answeredAt"
       ]
     }
@@ -153,13 +157,7 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles. Access is restricted to the user themselves.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
+          "description": "Stores user profiles. Access is restricted to the user themselves."
         }
       },
       {
@@ -169,13 +167,7 @@
           "schema": {
             "$ref": "#/backend/entities/Question"
           },
-          "description": "Stores quiz questions. All users have read access. Write access is restricted to application code.",
-          "params": [
-            {
-              "name": "questionId",
-              "description": "The unique identifier for the question."
-            }
-          ]
+          "description": "Stores quiz questions. All users have read access. Write access is restricted to application code."
         }
       },
       {
@@ -185,20 +177,12 @@
           "schema": {
             "$ref": "#/backend/entities/UserQuestion"
           },
-          "description": "Stores a user's interactions with a question.  Only the user can access these documents.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "userQuestionId",
-              "description": "The unique identifier for the user's interaction with the question."
-            }
-          ]
+          "description": "Stores a user's interactions with a question.  Only the user can access these documents."
         }
       }
     ],
     "reasoning": "The Firestore structure is designed to support the Scholix application's requirements for user management, quiz questions, and user interactions, while adhering to the principles of Authorization Independence, Structural Segregation, and Access Modeling.  Authorization Independence is achieved through path-based ownership, eliminating the need for `get()` calls in security rules.  Structural Segregation is maintained by using dedicated collections for each entity type (Users, Questions, and UserQuestions) ensuring each collection has a homogeneous security posture. Access Modeling uses hierarchical paths for User-Owned data, following the pattern `/users/{userId}/userQuestions/{userQuestionId}`.\n\n*   **Users:** Stores user profiles. Access is restricted to the user themselves (path-based ownership).\n*   **Questions:** Stores quiz questions.  All users have read access to all questions. Write access is restricted to trusted application code (e.g., Cloud Functions).\n*   **UserQuestions:** Stores user's interactions with questions. Each document is stored as a subcollection of the user, enabling path-based ownership and secure access control. Only the user can access their own UserQuestion documents.\n\nThis structure ensures secure list operations (QAPs) because each collection's security rules can be applied without filtering based on document content. The separation of data into distinct collections based on access requirements simplifies security rule definitions and enhances overall security and maintainability."
   }
 }
+
+    

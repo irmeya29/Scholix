@@ -101,6 +101,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             setMascotState("happy");
             if (userProfile?.soundsEnabled) {
                 try {
+                  console.log("Playing correct sound...");
                   new Audio('/sounds/correct-answer.mp3').play();
                 } catch (e) {
                   console.error("Error playing correct sound:", e);
@@ -111,6 +112,7 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             setMascotState("sad");
             if (userProfile?.soundsEnabled) {
               try {
+                console.log("Playing wrong sound...");
                 new Audio('/sounds/wrong-answer.mp3').play();
               } catch(e) {
                 console.error("Error playing wrong sound:", e);
@@ -154,50 +156,51 @@ setIsExplanationLoading(false);
   
   useEffect(() => {
     const saveProgress = async () => {
-        if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
-    
-        setIsSaving(true);
-        console.log(`[DEBUG] Starting save for user: ${user.uid} | Score: ${score}`);
-        
-        try {
-            const userRef = doc(firestore, 'users', user.uid);
-            const userQuestionsCollectionRef = collection(userRef, 'userQuestions');
-            
-            console.log("[DEBUG] 1. Updating user document...");
-            await updateDoc(userRef, {
-                score: increment(score),
-                xp: increment(score * 10),
-                quizzesCompleted: increment(1),
-            });
-            console.log("[DEBUG] User document updated successfully.");
-
-            console.log("[DEBUG] 2. Adding quiz to userQuestions subcollection...");
-            await addDoc(userQuestionsCollectionRef, {
-                questions,
-                score,
-                answeredAt: serverTimestamp(),
-            });
-            console.log("[DEBUG] Quiz history added successfully.");
-
-            toast({ title: "Progression sauvegardée!" });
-    
-        } catch (error: any) {
-            console.error("[FATAL_DEBUG] Firestore save failed:", error);
-            toast({
-                variant: "destructive",
-                title: "Erreur de sauvegarde",
-                description: `Votre progression n'a pas pu être sauvegardée. Erreur: ${error.message}`,
-            });
-        } finally {
-            setIsSaving(false);
-        }
+      if (!isFinished || !user || !firestore || source !== 'online' || isSaving) return;
+  
+      setIsSaving(true);
+      console.log(`[QUIZ_SAVE] Starting save for user: ${user.uid} | Score: ${score}`);
+  
+      try {
+        // 1. Update user's main profile (score, xp, etc.)
+        const userRef = doc(firestore, 'users', user.uid);
+        console.log(`[QUIZ_SAVE] 1. Updating user document: ${userRef.path}`);
+        await updateDoc(userRef, {
+          score: increment(score),
+          xp: increment(score * 10),
+          quizzesCompleted: increment(1),
+        });
+        console.log('[QUIZ_SAVE] User document updated successfully.');
+  
+        // 2. Add a record of this quiz to the user's history subcollection
+        const userQuestionsCollectionRef = collection(firestore, 'users', user.uid, 'userQuestions');
+        console.log(`[QUIZ_SAVE] 2. Adding to subcollection: ${userQuestionsCollectionRef.path}`);
+        await addDoc(userQuestionsCollectionRef, {
+          questions,
+          score,
+          answeredAt: serverTimestamp(),
+        });
+        console.log('[QUIZ_SAVE] Quiz history added successfully.');
+  
+        toast({ title: 'Progression sauvegardée !' });
+  
+      } catch (error: any) {
+        console.error("[FATAL_DEBUG_QUIZ_SAVE] Firestore save failed:", error);
+        toast({
+          variant: 'destructive',
+          title: 'Erreur de sauvegarde',
+          description: `Votre progression n'a pas pu être sauvegardée. Code: ${error.code}`,
+        });
+      } finally {
+        setIsSaving(false);
+      }
     };
   
     if (isFinished) {
       saveProgress();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFinished, user, firestore, source, score, questions]);
 
 
   if (!isClient || (questions.length === 0 && source !== 'online')) {
@@ -315,3 +318,5 @@ setIsExplanationLoading(false);
     </div>
   );
 }
+
+    
