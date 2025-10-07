@@ -112,7 +112,9 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             setMascotState("sad");
             if (userProfile?.soundsEnabled) {
               try {
-                new Audio('/sounds/wrong-answer.mp3').play();
+                const wrongAnswerSound = new Audio('/sounds/wrong-answer.mp3');
+                wrongAnswerSound.volume = 0.5; // Baisser le volume de moitié
+                wrongAnswerSound.play();
               } catch(e) {
                 console.error("Error playing wrong sound:", e);
               }
