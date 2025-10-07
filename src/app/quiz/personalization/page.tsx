@@ -16,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useEffect } from 'react';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bot } from 'lucide-react';
+
 
 const personalizationSchema = z.object({
   username: z.string().min(3, { message: "Le pseudo doit contenir au moins 3 caractères." }),
@@ -93,16 +95,22 @@ export default function PersonalizationPage() {
       return;
     }
     
+    console.log("[DEBUG] Starting preference save for user:", user.uid);
     const userRef = doc(firestore, 'users', user.uid);
+    console.log("[DEBUG] Document reference path:", userRef.path);
+    console.log("[DEBUG] Data to save:", data);
+
 
     try {
       await setDoc(userRef, data, { merge: true });
+      console.log("[SUCCESS_DEBUG] Document created/updated successfully!");
       toast({
         title: 'Succès !',
         description: 'Vos préférences ont été sauvegardées.',
         className: 'bg-green-100 dark:bg-green-900 border-green-400',
       });
     } catch (error: any) {
+        console.error("[FATAL_DEBUG] Error updating document:", error);
       toast({
         variant: 'destructive',
         title: 'Erreur de Sauvegarde',
@@ -159,19 +167,19 @@ export default function PersonalizationPage() {
                             render={({ field }) => (
                                 <FormItem>
                                      <div className="flex items-center gap-4">
-                                        <User className="h-6 w-6 text-muted-foreground" />
+                                        <Bot className="h-6 w-6 text-muted-foreground" />
                                         <div className="flex-1">
-                                            <FormLabel>Avatar</FormLabel>
+                                            <FormLabel>Personnage (Avatar)</FormLabel>
                                             <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                                 <FormControl>
-                                                <SelectTrigger><SelectValue placeholder="Choisissez un avatar" /></SelectTrigger>
+                                                <SelectTrigger><SelectValue placeholder="Choisissez un personnage" /></SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent>
                                                     <SelectItem value="robot">Mascotte Scholix</SelectItem>
-                                                    <SelectItem value="user-icon" disabled>Icône utilisateur (bientôt)</SelectItem>
+                                                    <SelectItem value="user-icon" disabled>Icône simple (bientôt)</SelectItem>
                                                 </SelectContent>
                                             </Select>
-                                            <FormDescription>L'avatar affiché dans l'application.</FormDescription>
+                                            <FormDescription>Le personnage qui vous représente dans l'application.</FormDescription>
                                             <FormMessage />
                                         </div>
                                     </div>
