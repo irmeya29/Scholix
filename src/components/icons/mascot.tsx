@@ -1,4 +1,7 @@
+'use client';
+
 import { cn } from "@/lib/utils";
+import { useState, useEffect } from "react";
 import type { SVGProps } from "react";
 
 type MascotState = "idle" | "happy" | "thinking" | "sad";
@@ -8,6 +11,12 @@ interface MascotProps extends SVGProps<SVGSVGElement> {
 }
 
 export function Mascot({ state = "idle", className, ...props }: MascotProps) {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const getEyeY = () => {
     switch (state) {
       case "sad":
@@ -38,6 +47,25 @@ export function Mascot({ state = "idle", className, ...props }: MascotProps) {
       return 'translateY(0)';
   }
 
+  if (!isMounted) {
+    // Render a static version on the server or before hydration.
+    return (
+        <svg
+            viewBox="0 0 100 100"
+            className={cn("mascot", className)}
+            {...props}
+        >
+            <rect x="30" y="30" width="40" height="40" rx="15" fill="hsl(var(--primary))" />
+            <rect x="35" y="25" width="30" height="5" rx="2.5" fill="hsl(var(--primary) / 0.7)" />
+            <rect x="35" y="35" width="30" height="20" rx="5" fill="hsl(var(--background))" />
+            <circle cx="43" cy="42" r="2" fill="hsl(var(--foreground))" />
+            <circle cx="57" cy="42" r="2" fill="hsl(var(--foreground))" />
+            <path d="M 45 65 Q 50 65 55 65" stroke="hsl(var(--foreground))" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+            <line x1="50" y1="25" x2="50" y2="15" stroke="hsl(var(--primary) / 0.7)" strokeWidth="2" />
+            <circle cx="50" cy="12" r="3" fill="hsl(var(--accent))" />
+        </svg>
+    );
+  }
 
   return (
     <svg
