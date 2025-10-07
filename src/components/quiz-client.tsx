@@ -101,7 +101,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             setMascotState("happy");
             if (userProfile?.soundsEnabled) {
                 try {
-                  console.log("Playing correct sound...");
                   new Audio('/sounds/correct-answer.mp3').play();
                 } catch (e) {
                   console.error("Error playing correct sound:", e);
@@ -112,7 +111,6 @@ export default function QuizClient({ initialQuestions, source }: QuizClientProps
             setMascotState("sad");
             if (userProfile?.soundsEnabled) {
               try {
-                console.log("Playing wrong sound...");
                 new Audio('/sounds/wrong-answer.mp3').play();
               } catch(e) {
                 console.error("Error playing wrong sound:", e);
@@ -162,9 +160,8 @@ setIsExplanationLoading(false);
       console.log(`[QUIZ_SAVE] Starting save for user: ${user.uid} | Score: ${score}`);
   
       try {
-        // 1. Update user's main profile (score, xp, etc.)
+        console.log('[QUIZ_SAVE] 1. Updating user document...');
         const userRef = doc(firestore, 'users', user.uid);
-        console.log(`[QUIZ_SAVE] 1. Updating user document: ${userRef.path}`);
         await updateDoc(userRef, {
           score: increment(score),
           xp: increment(score * 10),
@@ -172,9 +169,8 @@ setIsExplanationLoading(false);
         });
         console.log('[QUIZ_SAVE] User document updated successfully.');
   
-        // 2. Add a record of this quiz to the user's history subcollection
+        console.log('[QUIZ_SAVE] 2. Adding to subcollection...');
         const userQuestionsCollectionRef = collection(firestore, 'users', user.uid, 'userQuestions');
-        console.log(`[QUIZ_SAVE] 2. Adding to subcollection: ${userQuestionsCollectionRef.path}`);
         await addDoc(userQuestionsCollectionRef, {
           questions,
           score,
@@ -189,7 +185,7 @@ setIsExplanationLoading(false);
         toast({
           variant: 'destructive',
           title: 'Erreur de sauvegarde',
-          description: `Votre progression n'a pas pu être sauvegardée. Code: ${error.code}`,
+          description: `Votre progression n'a pas pu être sauvegardée. Voir la console pour les détails.`,
         });
       } finally {
         setIsSaving(false);
@@ -318,5 +314,3 @@ setIsExplanationLoading(false);
     </div>
   );
 }
-
-    

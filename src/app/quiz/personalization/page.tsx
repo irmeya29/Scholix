@@ -75,10 +75,7 @@ export default function PersonalizationPage() {
 
 
   const onSubmit = async (data: PersonalizationFormValues) => {
-    console.log('[DEBUG] Starting preference save...');
-
     if (!user || !firestore) {
-      console.error('[FATAL_DEBUG] User or Firestore not available.');
       toast({
         variant: 'destructive',
         title: 'Erreur Critique',
@@ -87,6 +84,7 @@ export default function PersonalizationPage() {
       return;
     }
     
+    console.log('[DEBUG] Starting preference save for user:', user.uid);
     const userRef = doc(firestore, 'users', user.uid);
     console.log('[DEBUG] Document reference path:', userRef.path);
     console.log('[DEBUG] Data to save:', data);
@@ -104,7 +102,7 @@ export default function PersonalizationPage() {
       toast({
         variant: 'destructive',
         title: 'Erreur de Sauvegarde',
-        description: `La sauvegarde a échoué. Détails: ${error.message} (Code: ${error.code})`,
+        description: `La sauvegarde a échoué. Voir la console pour les détails.`,
       });
     }
   };
@@ -213,5 +211,3 @@ export default function PersonalizationPage() {
     </>
   );
 }
-
-    
