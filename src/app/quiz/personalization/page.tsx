@@ -88,7 +88,7 @@ export default function PersonalizationPage() {
   }, [watchedTheme]);
 
   const onSubmit = async (data: ProfileFormValues) => {
-    console.log('[DEBUG] Personnalization onSubmit triggered.');
+    console.log('[DEBUG] Personalization onSubmit triggered.');
     if (!firestore || !user) {
       console.error('[DEBUG] Firestore or User not available.');
       toast({
@@ -114,8 +114,6 @@ export default function PersonalizationPage() {
       });
     } catch (error: any) {
       console.error('[FATAL_DEBUG] Error updating profile:', error);
-      console.error('[FATAL_DEBUG] Error Code:', error.code);
-      console.error('[FATAL_DEBUG] Error Message:', error.message);
       toast({
         variant: 'destructive',
         title: 'Erreur de sauvegarde',

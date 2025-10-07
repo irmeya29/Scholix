@@ -83,9 +83,11 @@ export default function AuthForm() {
 
     const docSnap = await getDoc(userRef);
     if (docSnap.exists()) {
+        console.log(`[DEBUG] Profile for user ${user.uid} already exists. Skipping creation.`);
         return; 
     }
 
+    console.log(`[DEBUG] Creating new profile for user ${user.uid}.`);
     const profileData = {
       id: user.uid, // This was the missing line
       email: user.email,
@@ -99,9 +101,11 @@ export default function AuthForm() {
       score: 0,
       xp: 0,
       quizzesCompleted: 0,
+      createdAt: serverTimestamp(),
       lastUpdate: serverTimestamp(),
     };
     await setDoc(userRef, profileData);
+    console.log(`[DEBUG] Profile for user ${user.uid} created successfully.`);
   };
 
 
@@ -283,5 +287,3 @@ export default function AuthForm() {
     </Card>
   );
 }
-
-    
