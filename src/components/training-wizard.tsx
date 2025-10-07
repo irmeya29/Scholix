@@ -10,11 +10,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { CLASSES, COUNTRIES, LANGUAGES, SUBJECTS } from '@/lib/data';
-import { cn } from '@/lib/utils';
-import { Loader2, Check, ChevronsUpDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Loader2, ArrowLeft, ArrowRight } from 'lucide-react';
 import { Progress } from './ui/progress';
 import { getCurriculumAction } from '@/app/actions';
 import type { CurriculumTopic } from '@/ai/flows/get-curriculum-flow';
@@ -50,7 +47,6 @@ export function TrainingWizard() {
   const [isFetchingCurriculum, setIsFetchingCurriculum] = useState(false);
   const [curriculumData, setCurriculumData] = useState<CurriculumTopic[] | null>(null);
   const [curriculumError, setCurriculumError] = useState<string | null>(null);
-  const [countryPopoverOpen, setCountryPopoverOpen] = useState(false);
 
   const router = useRouter();
 
@@ -175,47 +171,28 @@ export function TrainingWizard() {
             className="min-h-[300px]"
           >
             {currentStep === 0 && (
-              <FormField
+                <FormField
                 control={methods.control}
                 name="country"
                 render={({ field }) => (
-                  <FormItem className="flex flex-col">
+                    <FormItem>
                     <FormLabel className="text-lg font-medium">Dans quel pays étudiez-vous ?</FormLabel>
-                    <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
-                      <PopoverTrigger asChild>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
-                            {field.value ? COUNTRIES.find((country) => country.value === field.value)?.label : 'Sélectionnez un pays'}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
+                        <SelectTrigger><SelectValue placeholder="Sélectionnez un pays" /></SelectTrigger>
                         </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                          <CommandInput placeholder="Rechercher un pays..." />
-                          <CommandEmpty>Aucun pays trouvé.</CommandEmpty>
-                          <CommandList>
-                            <ScrollArea className='h-72'>
-                                <CommandGroup>
-                                {COUNTRIES.map((country) => (
-                                    <CommandItem value={country.label} key={country.value} onSelect={() => {
-                                        methods.setValue('country', country.value);
-                                        setCountryPopoverOpen(false);
-                                    }}>
-                                    <Check className={cn('mr-2 h-4 w-4', country.value === field.value ? 'opacity-100' : 'opacity-0')} />
+                        <SelectContent>
+                            {COUNTRIES.map((country) => (
+                                <SelectItem key={country.value} value={country.value}>
                                     {country.label}
-                                    </CommandItem>
-                                ))}
-                                </CommandGroup>
-                            </ScrollArea>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                     <FormMessage />
-                  </FormItem>
+                    </FormItem>
                 )}
-              />
+                />
             )}
 
             {currentStep === 1 && (

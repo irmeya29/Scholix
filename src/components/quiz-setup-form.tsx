@@ -10,14 +10,10 @@ import { useState, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { CLASSES, COUNTRIES, LANGUAGES, SUBJECTS } from "@/lib/data";
-import { cn } from "@/lib/utils";
-import { Loader2, Check, ChevronsUpDown } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
-import { ScrollArea } from "./ui/scroll-area";
 
 const quizSetupSchema = z.object({
   language: z.string().min(1, "La langue est requise."),
@@ -33,7 +29,6 @@ export function QuizSetupForm() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [hasOfflineQuiz, setHasOfflineQuiz] = useState(false);
-  const [countryPopoverOpen, setCountryPopoverOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -106,67 +101,26 @@ export function QuizSetupForm() {
             )}
             />
             <FormField
-              control={form.control}
-              name="country"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Pays</FormLabel>
-                  <Popover open={countryPopoverOpen} onOpenChange={setCountryPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          className={cn(
-                            "w-full justify-between",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value
-                            ? COUNTRIES.find(
-                                (country) => country.value === field.value
-                              )?.label
-                            : "Sélectionnez un pays"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                      <Command>
-                        <CommandInput placeholder="Rechercher un pays..." />
-                        <CommandEmpty>Aucun pays trouvé.</CommandEmpty>
-                        <CommandList>
-                            <ScrollArea className="h-72">
-                                <CommandGroup>
-                                {COUNTRIES.map((country) => (
-                                    <CommandItem
-                                    value={country.label}
-                                    key={country.value}
-                                    onSelect={() => {
-                                        form.setValue("country", country.value);
-                                        setCountryPopoverOpen(false);
-                                    }}
-                                    >
-                                    <Check
-                                        className={cn(
-                                        "mr-2 h-4 w-4",
-                                        country.value === field.value
-                                            ? "opacity-100"
-                                            : "opacity-0"
-                                        )}
-                                    />
-                                    {country.label}
-                                    </CommandItem>
-                                ))}
-                                </CommandGroup>
-                            </ScrollArea>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
+            control={form.control}
+            name="country"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Pays</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                    <SelectTrigger><SelectValue placeholder="Sélectionnez un pays" /></SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                        {COUNTRIES.map((country) => (
+                            <SelectItem key={country.value} value={country.value}>
+                                {country.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <FormMessage />
                 </FormItem>
-              )}
+            )}
             />
             <FormField
             control={form.control}
