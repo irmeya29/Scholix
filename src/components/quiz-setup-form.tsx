@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { Loader2, Check, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
+import { ScrollArea } from "./ui/scroll-area";
 
 const quizSetupSchema = z.object({
   language: z.string().min(1, "La langue est requise."),
@@ -133,27 +134,29 @@ export function QuizSetupForm() {
                         <CommandInput placeholder="Rechercher un pays..." />
                         <CommandEmpty>Aucun pays trouvé.</CommandEmpty>
                         <CommandList>
-                            <CommandGroup>
-                            {COUNTRIES.map((country) => (
-                                <CommandItem
-                                value={country.label}
-                                key={country.value}
-                                onSelect={() => {
-                                    form.setValue("country", country.value)
-                                }}
-                                >
-                                <Check
-                                    className={cn(
-                                    "mr-2 h-4 w-4",
-                                    country.value === field.value
-                                        ? "opacity-100"
-                                        : "opacity-0"
-                                    )}
-                                />
-                                {country.label}
-                                </CommandItem>
-                            ))}
-                            </CommandGroup>
+                            <ScrollArea className="h-72">
+                                <CommandGroup>
+                                {COUNTRIES.map((country) => (
+                                    <CommandItem
+                                    value={country.label}
+                                    key={country.value}
+                                    onSelect={() => {
+                                        form.setValue("country", country.value)
+                                    }}
+                                    >
+                                    <Check
+                                        className={cn(
+                                        "mr-2 h-4 w-4",
+                                        country.value === field.value
+                                            ? "opacity-100"
+                                            : "opacity-0"
+                                        )}
+                                    />
+                                    {country.label}
+                                    </CommandItem>
+                                ))}
+                                </CommandGroup>
+                            </ScrollArea>
                         </CommandList>
                       </Command>
                     </PopoverContent>

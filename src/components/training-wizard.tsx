@@ -194,14 +194,16 @@ export function TrainingWizard() {
                           <CommandInput placeholder="Rechercher un pays..." />
                           <CommandEmpty>Aucun pays trouvé.</CommandEmpty>
                           <CommandList>
-                            <CommandGroup>
-                              {COUNTRIES.map((country) => (
-                                <CommandItem value={country.label} key={country.value} onSelect={() => methods.setValue('country', country.value)}>
-                                  <Check className={cn('mr-2 h-4 w-4', country.value === field.value ? 'opacity-100' : 'opacity-0')} />
-                                  {country.label}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
+                            <ScrollArea className='h-72'>
+                                <CommandGroup>
+                                {COUNTRIES.map((country) => (
+                                    <CommandItem value={country.label} key={country.value} onSelect={() => methods.setValue('country', country.value)}>
+                                    <Check className={cn('mr-2 h-4 w-4', country.value === field.value ? 'opacity-100' : 'opacity-0')} />
+                                    {country.label}
+                                    </CommandItem>
+                                ))}
+                                </CommandGroup>
+                            </ScrollArea>
                           </CommandList>
                         </Command>
                       </PopoverContent>
