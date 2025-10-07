@@ -1,13 +1,15 @@
+
 'use client';
 
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Award, Star, Shield, Trophy } from 'lucide-react';
 import { ScholixLogo } from '@/components/icons/logo';
 import { Loader2 } from 'lucide-react';
+import { allBadges, Badge } from '@/lib/badges';
+import { BadgeCard } from '@/components/badge-card';
 
 interface UserProfile {
   score: number;
@@ -154,14 +156,13 @@ export default function ScoresPage() {
         </CardContent>
        </Card>
 
-      <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm p-8">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h3 className="text-2xl font-bold tracking-tight">
-            Badges et Historique - Bientôt disponible
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Revenez bientôt pour voir vos badges, vos défis quotidiens et l'historique de vos quiz.
-          </p>
+      <div>
+        <h2 className="text-2xl font-semibold mb-4">Mes Badges</h2>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {allBadges.map((badge: Badge) => {
+            const isUnlocked = badge.isUnlocked(userProfile);
+            return <BadgeCard key={badge.name} badge={badge} isUnlocked={isUnlocked} />;
+          })}
         </div>
       </div>
     </>
