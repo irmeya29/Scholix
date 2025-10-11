@@ -17,13 +17,14 @@ if (!admin.apps.length) {
     console.log("Firebase Admin SDK initialisé avec succès.");
   } catch (error: any) {
     // Cette erreur se produira si le fichier serviceAccountKey.json est mal formé.
-    console.error("Erreur critique lors de l'initialisation de Firebase Admin:", error);
+    console.error("Erreur critique lors de l'initialisation de Firebase Admin:", error.message);
   }
 }
 
-// Exporte directement les services. Comme le bloc ci-dessus s'exécute lors du premier import,
-// l'application sera toujours initialisée lorsque ces fonctions seront appelées.
-const auth = admin.auth();
-const firestore = admin.firestore();
+// Exporte directement des fonctions qui retournent les services.
+// L'appel à admin.auth() et admin.firestore() se fera uniquement
+// quand ces fonctions seront utilisées, garantissant que l'app est initialisée.
+const getAdminAuth = () => admin.auth();
+const getAdminFirestore = () => admin.firestore();
 
-export { auth as getAdminAuth, firestore as getAdminFirestore };
+export { getAdminAuth, getAdminFirestore };

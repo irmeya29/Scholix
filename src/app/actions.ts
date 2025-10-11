@@ -1,3 +1,4 @@
+
 // src/app/actions.ts
 "use server";
 
@@ -44,13 +45,12 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
 }
 
 export async function getAllUsersAction(): Promise<any[]> {
-    console.log("getAllUsersAction called");
+    console.log("getAllUsersAction called on server");
     try {
         const auth = getAdminAuth();
         const userRecords = await auth.listUsers();
         console.log(`Found ${userRecords.users.length} user(s)`);
         
-        // We only need a subset of data on the client
         const users = userRecords.users.map(user => ({
             uid: user.uid,
             email: user.email,
@@ -60,11 +60,10 @@ export async function getAllUsersAction(): Promise<any[]> {
         }));
         
         return users;
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error in getAllUsersAction:", error);
-        // In case of error, re-throw it so the client knows something went wrong.
-        // Or handle it gracefully, but returning [] hides the error.
-        // For debugging, throwing is better.
-        throw error;
+        // Pour le débogage, il est crucial de renvoyer l'erreur au client
+        // pour comprendre ce qui ne va pas.
+        throw new Error(`Failed to fetch users: ${error.message}`);
     }
 }
