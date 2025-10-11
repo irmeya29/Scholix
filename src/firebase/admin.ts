@@ -54,3 +54,4 @@ export function getAdminFirestore() {
   }
   return app!.firestore();
 }
+
