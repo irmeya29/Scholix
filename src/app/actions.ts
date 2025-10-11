@@ -45,7 +45,6 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
 
 export async function getAllUsersAction(): Promise<any[]> {
     try {
-        initializeAdminApp();
         const auth = getAdminAuth();
         const userRecords = await auth.listUsers();
         

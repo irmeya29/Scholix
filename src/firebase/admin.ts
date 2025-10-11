@@ -10,6 +10,7 @@ const serviceAccount = {
   "type": "service_account",
   "project_id": "studio-5750083957-97e01",
   "private_key_id": "d02919864fab28a50652613945d81b89914b434c",
+  // The private key is now directly included but should be from a secure source.
   "private_key": process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
   "client_email": "firebase-adminsdk-qg2l0@studio-5750083957-97e01.iam.gserviceaccount.com",
   "client_id": "111718047223793745262",
@@ -39,14 +40,14 @@ export function initializeAdminApp() {
 
 export function getAdminAuth() {
   if (!app) {
-    throw new Error('Firebase Admin SDK has not been initialized. Call initializeAdminApp() first.');
+    initializeAdminApp();
   }
-  return app.auth();
+  return app!.auth();
 }
 
 export function getAdminFirestore() {
   if (!app) {
-    throw new Error('Firebase Admin SDK has not been initialized. Call initializeAdminApp() first.');
+    initializeAdminApp();
   }
-  return app.firestore();
+  return app!.firestore();
 }
