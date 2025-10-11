@@ -5,7 +5,7 @@ import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flo
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
-import { initializeAdminApp, getAdminAuth } from '@/firebase/admin';
+import { getAdminAuth } from '@/firebase/admin';
 
 /**
  * Generates a full quiz with multiple-choice options.
