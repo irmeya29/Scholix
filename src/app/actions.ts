@@ -6,7 +6,8 @@ import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flo
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
-import { getAdminAuth } from '@/firebase/admin';
+import * as admin from 'firebase-admin';
+import serviceAccount from '../../serviceAccountKey.json';
 
 /**
  * Generates a full quiz with multiple-choice options.
@@ -46,8 +47,22 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
 
 export async function getAllUsersAction(): Promise<any[]> {
     console.log("getAllUsersAction called on server");
+    
+    // Ensure Firebase Admin is initialized
+    if (!admin.apps.length) {
+        try {
+            admin.initializeApp({
+                credential: admin.credential.cert(serviceAccount as admin.ServiceAccount),
+            });
+            console.log("Firebase Admin SDK initialized successfully in action.");
+        } catch (error: any) {
+            console.error("Critical error during Firebase Admin initialization in action:", error.message);
+            throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
+        }
+    }
+
     try {
-        const auth = getAdminAuth();
+        const auth = admin.auth();
         const userRecords = await auth.listUsers();
         console.log(`Found ${userRecords.users.length} user(s)`);
         
@@ -61,9 +76,7 @@ export async function getAllUsersAction(): Promise<any[]> {
         
         return users;
     } catch (error: any) {
-        console.error("Error in getAllUsersAction:", error);
-        // Pour le débogage, il est crucial de renvoyer l'erreur au client
-        // pour comprendre ce qui ne va pas.
+        console.error("Error in getAllUsersAction while fetching users:", error);
         throw new Error(`Failed to fetch users: ${error.message}`);
     }
 }
