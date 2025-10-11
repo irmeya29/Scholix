@@ -1,0 +1,45 @@
+// src/firebase/admin.ts
+import * as admin from 'firebase-admin';
+
+// This is a singleton pattern to ensure we only initialize the app once.
+let app: admin.app.App | null = null;
+
+// IMPORTANT: Never expose this file or the service account details to the client-side.
+// This file should only be imported in server-side code (e.g., API routes, server actions).
+const serviceAccount = {
+  "type": "service_account",
+  "project_id": "studio-5750083957-97e01",
+  "private_key_id": "d02919864fab28a50652613945d81b89914b434c",
+  "private_key": process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  "client_email": "firebase-adminsdk-qg2l0@studio-5750083957-97e01.iam.gserviceaccount.com",
+  "client_id": "111718047223793745262",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-qg2l0%40studio-5750083957-97e01.iam.gserviceaccount.com"
+};
+
+export function initializeAdminApp() {
+  if (!app) {
+    if (!serviceAccount.private_key) {
+        throw new Error("FIREBASE_PRIVATE_KEY environment variable is not set.");
+    }
+    app = admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount)
+    });
+  }
+}
+
+export function getAdminAuth() {
+  if (!app) {
+    throw new Error('Firebase Admin SDK has not been initialized. Call initializeAdminApp() first.');
+  }
+  return app.auth();
+}
+
+export function getAdminFirestore() {
+  if (!app) {
+    throw new Error('Firebase Admin SDK has not been initialized. Call initializeAdminApp() first.');
+  }
+  return app.firestore();
+}

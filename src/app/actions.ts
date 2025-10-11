@@ -5,9 +5,7 @@ import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flo
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
-
-// This file is now ONLY for GenAI-related server actions.
-// All database operations have been moved to be client-side.
+import { initializeAdminApp, getAdminAuth } from '@/firebase/admin';
 
 /**
  * Generates a full quiz with multiple-choice options.
@@ -42,5 +40,27 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
     } catch (error) {
         console.error("Error in getCurriculumAction:", error);
         return null;
+    }
+}
+
+export async function getAllUsersAction(): Promise<any[]> {
+    try {
+        initializeAdminApp();
+        const auth = getAdminAuth();
+        const userRecords = await auth.listUsers();
+        
+        // We only need a subset of data on the client
+        const users = userRecords.users.map(user => ({
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName,
+            disabled: user.disabled,
+            creationTime: user.metadata.creationTime,
+        }));
+        
+        return users;
+    } catch (error) {
+        console.error("Error in getAllUsersAction:", error);
+        return [];
     }
 }
