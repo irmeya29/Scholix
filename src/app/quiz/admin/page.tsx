@@ -33,33 +33,37 @@ interface AppUser {
 export default function AdminPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
 
   const fetchUsers = useCallback(async () => {
     setIsLoadingUsers(true);
-    const fetchedUsers = await getAllUsersAction();
-    if (fetchedUsers.length === 0) {
-        console.log("getAllUsersAction returned an empty array.");
+    try {
+        const fetchedUsers = await getAllUsersAction();
+        setUsers(fetchedUsers as AppUser[]);
+    } catch (error) {
+        console.error("Failed to fetch users:", error);
+        setUsers([]); // Ensure users is an empty array on error
+    } finally {
+        setIsLoadingUsers(false);
     }
-    setUsers(fetchedUsers as AppUser[]);
-    setIsLoadingUsers(false);
   }, []);
 
   useEffect(() => {
     if (!isUserLoading) {
       const isAdmin = user?.email === 'fayamajacob@gmail.com';
-      if (!isAdmin) {
-        setTimeout(() => router.push('/quiz'), 3000);
-      } else {
+      if (isAdmin) {
         setIsAuthorized(true);
         fetchUsers();
+      } else {
+        setIsAuthorized(false);
+        setTimeout(() => router.push('/quiz'), 3000);
       }
     }
   }, [user, isUserLoading, router, fetchUsers]);
 
-  if (isUserLoading) {
+  if (isUserLoading || isAuthorized === null) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
@@ -79,7 +83,7 @@ export default function AdminPage() {
           <CardContent>
             <p className="text-lg font-medium">Accès non autorisé</p>
             <p className="text-muted-foreground mt-2">
-                Vous allez être redirigé.
+                Vous n'avez pas les droits pour accéder à cette page. Vous allez être redirigé.
             </p>
           </CardContent>
         </Card>
@@ -106,6 +110,7 @@ export default function AdminPage() {
           {isLoadingUsers ? (
              <div className="flex justify-center items-center h-40">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <p className="ml-4 text-muted-foreground">Chargement des utilisateurs...</p>
              </div>
           ) : users.length > 0 ? (
             <Table>

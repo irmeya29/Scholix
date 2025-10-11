@@ -20,14 +20,21 @@ const serviceAccount = {
 };
 
 export function initializeAdminApp() {
-  if (!app) {
-    if (!serviceAccount.private_key) {
-        throw new Error("FIREBASE_PRIVATE_KEY environment variable is not set.");
+    if (!app) {
+      if (!process.env.FIREBASE_PRIVATE_KEY) {
+          throw new Error("FIREBASE_PRIVATE_KEY environment variable is not set.");
+      }
+      // Ensure the private key is correctly formatted
+      const privateKey = process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n');
+
+      app = admin.initializeApp({
+        credential: admin.credential.cert({
+            projectId: serviceAccount.project_id,
+            clientEmail: serviceAccount.client_email,
+            privateKey: privateKey,
+        })
+      });
     }
-    app = admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
-    });
-  }
 }
 
 export function getAdminAuth() {
