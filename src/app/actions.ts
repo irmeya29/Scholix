@@ -44,9 +44,11 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
 }
 
 export async function getAllUsersAction(): Promise<any[]> {
+    console.log("getAllUsersAction called");
     try {
         const auth = getAdminAuth();
         const userRecords = await auth.listUsers();
+        console.log(`Found ${userRecords.users.length} user(s)`);
         
         // We only need a subset of data on the client
         const users = userRecords.users.map(user => ({
@@ -60,6 +62,9 @@ export async function getAllUsersAction(): Promise<any[]> {
         return users;
     } catch (error) {
         console.error("Error in getAllUsersAction:", error);
-        return [];
+        // In case of error, re-throw it so the client knows something went wrong.
+        // Or handle it gracefully, but returning [] hides the error.
+        // For debugging, throwing is better.
+        throw error;
     }
 }

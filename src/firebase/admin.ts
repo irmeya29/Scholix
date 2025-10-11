@@ -1,3 +1,4 @@
+
 // src/firebase/admin.ts
 import * as admin from 'firebase-admin';
 
@@ -11,7 +12,7 @@ const serviceAccount = {
   "project_id": "studio-5750083957-97e01",
   "private_key_id": "d02919864fab28a50652613945d81b89914b434c",
   // The private key is now directly included but should be from a secure source.
-  "private_key": process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  "private_key": process.env.FIREBASE_PRIVATE_KEY,
   "client_email": "firebase-adminsdk-qg2l0@studio-5750083957-97e01.iam.gserviceaccount.com",
   "client_id": "111718047223793745262",
   "auth_uri": "https://accounts.google.com/o/oauth2/auth",
@@ -20,34 +21,36 @@ const serviceAccount = {
   "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-qg2l0%40studio-5750083957-97e01.iam.gserviceaccount.com"
 };
 
-export function initializeAdminApp() {
+function initializeAdmin() {
     if (!app) {
-      if (!process.env.FIREBASE_PRIVATE_KEY) {
-          throw new Error("FIREBASE_PRIVATE_KEY environment variable is not set.");
-      }
-      // Ensure the private key is correctly formatted
-      const privateKey = process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n');
-
-      app = admin.initializeApp({
-        credential: admin.credential.cert({
-            projectId: serviceAccount.project_id,
-            clientEmail: serviceAccount.client_email,
-            privateKey: privateKey,
-        })
-      });
+        if (!process.env.FIREBASE_PRIVATE_KEY) {
+            throw new Error("FIREBASE_PRIVATE_KEY environment variable is not set.");
+        }
+        try {
+            app = admin.initializeApp({
+                credential: admin.credential.cert({
+                    projectId: serviceAccount.project_id,
+                    clientEmail: serviceAccount.client_email,
+                    privateKey: serviceAccount.private_key!.replace(/\\n/g, '\n'),
+                })
+            });
+        } catch (e: any) {
+            console.error("Error initializing admin app:", e);
+            throw new Error("Failed to initialize Firebase Admin SDK. " + e.message);
+        }
     }
 }
 
 export function getAdminAuth() {
   if (!app) {
-    initializeAdminApp();
+    initializeAdmin();
   }
   return app!.auth();
 }
 
 export function getAdminFirestore() {
   if (!app) {
-    initializeAdminApp();
+    initializeAdmin();
   }
   return app!.firestore();
 }

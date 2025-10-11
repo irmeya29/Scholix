@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
-import { Loader2, ShieldCheck, ShieldAlert, Users } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldAlert, Users, AlertTriangle } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { getAllUsersAction } from '@/app/actions';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface AppUser {
     uid: string;
@@ -36,15 +38,18 @@ export default function AdminPage() {
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchUsers = useCallback(async () => {
     setIsLoadingUsers(true);
+    setError(null);
     try {
         const fetchedUsers = await getAllUsersAction();
         setUsers(fetchedUsers as AppUser[]);
-    } catch (error) {
-        console.error("Failed to fetch users:", error);
-        setUsers([]); // Ensure users is an empty array on error
+    } catch (err: any) {
+        console.error("Failed to fetch users:", err);
+        setError(err.message || "Une erreur est survenue lors de la récupération des utilisateurs.");
+        setUsers([]);
     } finally {
         setIsLoadingUsers(false);
     }
@@ -52,13 +57,16 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!isUserLoading) {
-      const isAdmin = user?.email === 'fayamajacob@gmail.com';
-      if (isAdmin) {
+      if (user?.email === 'fayamajacob@gmail.com') {
         setIsAuthorized(true);
         fetchUsers();
-      } else {
+      } else if (user) {
         setIsAuthorized(false);
         setTimeout(() => router.push('/quiz'), 3000);
+      } else {
+        // If no user is logged in at all
+        setIsAuthorized(false);
+        setTimeout(() => router.push('/'), 3000);
       }
     }
   }, [user, isUserLoading, router, fetchUsers]);
@@ -112,6 +120,14 @@ export default function AdminPage() {
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 <p className="ml-4 text-muted-foreground">Chargement des utilisateurs...</p>
              </div>
+          ) : error ? (
+            <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Erreur de chargement</AlertTitle>
+                <AlertDescription>
+                    {error}
+                </AlertDescription>
+            </Alert>
           ) : users.length > 0 ? (
             <Table>
               <TableHeader>
