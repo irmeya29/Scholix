@@ -56,7 +56,8 @@ export async function getAllUsersAction(): Promise<any[]> {
             });
             console.log("Firebase Admin SDK initialized successfully in action.");
         } catch (error: any) {
-            console.error("Critical error during Firebase Admin initialization in action:", error.message);
+            console.error("Critical error during Firebase Admin initialization in action:", error);
+            // Re-throw a more user-friendly error to be caught by the page
             throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
         }
     }
