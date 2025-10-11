@@ -14,15 +14,27 @@ import {
   Menu,
   Rocket,
   Settings,
+  Shield,
   Star,
   Sun,
   User as UserIcon,
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import React from 'react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,6 +47,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ScholixLogo } from '@/components/icons/logo';
 import { Mascot } from '@/components/icons/mascot';
 import { HelpDialog } from '@/components/help-dialog';
+import { useToast } from '@/hooks/use-toast';
 
 interface UserProfile {
   username?: string;
@@ -49,6 +62,39 @@ const AVATAR_MAP: Record<string, React.ReactNode> = {
     star: <Star className="h-5 w-5" />,
     sun: <Sun className="h-5 w-5" />,
 };
+
+function ChangePasswordDialog() {
+    const { toast } = useToast();
+
+    const handleChangePassword = () => {
+        // In a real implementation, you would use Firebase Auth's sendPasswordResetEmail function
+        // For now, we'll just show a confirmation toast as a placeholder.
+        toast({
+            title: "Email de réinitialisation envoyé",
+            description: "Veuillez vérifier votre boîte de réception pour changer votre mot de passe.",
+        });
+    }
+
+    return (
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Changer votre mot de passe ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Nous pouvons vous envoyer un lien sécurisé pour réinitialiser votre mot de passe. 
+              Voulez-vous que nous envoyions un e-mail à votre adresse enregistrée ?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogTrigger asChild>
+                <Button variant="outline">Annuler</Button>
+            </AlertDialogTrigger>
+            <AlertDialogAction onClick={handleChangePassword}>
+                Envoyer l'e-mail
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+    )
+}
 
 function UserProfileDisplay() {
   const { user, isUserLoading } = useUser();
@@ -72,30 +118,38 @@ function UserProfileDisplay() {
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="icon" className="rounded-full">
-          <Avatar className="h-8 w-8">
-             {selectedAvatar}
-             <AvatarFallback><UserIcon className="h-5 w-5" /></AvatarFallback>
-          </Avatar>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>{profile?.username || 'Mon Compte'}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-            <Link href="/quiz/personalization">Paramètres</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-            <a href="mailto:support@scholix.app">Support</a>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/">Se déconnecter</Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <AlertDialog>
+        <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+            <Button variant="secondary" size="icon" className="rounded-full">
+            <Avatar className="h-8 w-8">
+                {selectedAvatar}
+                <AvatarFallback><UserIcon className="h-5 w-5" /></AvatarFallback>
+            </Avatar>
+            </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+            <DropdownMenuLabel>{profile?.username || 'Mon Compte'}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+                <Link href="/quiz/personalization">Paramètres</Link>
+            </DropdownMenuItem>
+             <AlertDialogTrigger asChild>
+                <DropdownMenuItem>
+                    <span>Changer le mot de passe</span>
+                </DropdownMenuItem>
+            </AlertDialogTrigger>
+            <DropdownMenuItem asChild>
+                <a href="mailto:support@scholix.app">Support</a>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+            <Link href="/">Se déconnecter</Link>
+            </DropdownMenuItem>
+        </DropdownMenuContent>
+        </DropdownMenu>
+        <ChangePasswordDialog />
+    </AlertDialog>
   );
 }
 
@@ -104,6 +158,9 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { user } = useUser();
+  const isAdmin = user?.email === 'fayamajacob@gmail.com';
+
   const navItems = [
     { href: '/quiz', icon: Home, label: 'Quiz Rapide' },
     { href: '/quiz/training', icon: Bot, label: 'Entraînement / Révision' },
@@ -111,6 +168,11 @@ export default function DashboardLayout({
     { href: '/quiz/personalization', icon: Settings, label: 'Personnalisation' },
     { href: '/quiz/library', icon: Book, label: 'Bibliothèque' },
   ];
+
+  if (isAdmin) {
+    navItems.push({ href: '/quiz/admin', icon: Shield, label: 'Administration'});
+  }
+
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
       <div className="hidden border-r bg-muted/40 md:block">
@@ -120,12 +182,6 @@ export default function DashboardLayout({
               <ScholixLogo className="h-8 w-8 text-primary" />
               <span className="">Scholix</span>
             </Link>
-            {/* 
-            <Button variant="outline" size="icon" className="ml-auto h-8 w-8">
-              <Bell className="h-4 w-4" />
-              <span className="sr-only">Toggle notifications</span>
-            </Button>
-             */}
           </div>
           <div className="flex-1">
             <nav className="grid items-start px-2 text-sm font-medium lg:px-4">

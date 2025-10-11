@@ -18,6 +18,16 @@ import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -57,6 +67,22 @@ const FacebookIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg viewBox="0 0 24 24" {...props}><path fill="currentColor" d="M12 2.04c-5.5 0-10 4.49-10 10.02c0 5 3.66 9.15 8.44 9.9v-7H7.9v-2.9h2.54V9.84c0-2.51 1.49-3.9 3.78-3.9c1.09 0 2.23.19 2.23.19v2.47h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.45 2.9h-2.33v7a10 10 0 0 0 8.44-9.9c0-5.53-4.5-10.02-10-10.02z"/></svg>
 );
 
+function ForgotPasswordDialog() {
+    return (
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mot de passe oublié ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Veuillez contacter l’administrateur par WhatsApp au numéro suivant pour récupérer votre mot de passe : 0022666337089
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction>Compris</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+    )
+}
+
 export default function AuthForm() {
   const router = useRouter();
   const auth = useAuth();
@@ -87,9 +113,11 @@ export default function AuthForm() {
         return; 
     }
 
+    const isAdmin = user.email === 'fayamajacob@gmail.com';
+
     console.log(`[DEBUG] Creating new profile for user ${user.uid}.`);
     const profileData = {
-      id: user.uid, // This was the missing line
+      id: user.uid,
       email: user.email,
       username: username || user.displayName || user.email?.split('@')[0],
       country: 'BF',
@@ -103,6 +131,12 @@ export default function AuthForm() {
       quizzesCompleted: 0,
       createdAt: serverTimestamp(),
       lastUpdate: serverTimestamp(),
+      // New fields for subscription management
+      isAdmin: isAdmin,
+      accountStatus: 'trial', // New users start with a trial
+      quizCount: 0, // Initialize quiz count for trial
+      subscriptionEndDate: null,
+      activationDate: null,
     };
     await setDoc(userRef, profileData);
     console.log(`[DEBUG] Profile for user ${user.uid} created successfully.`);
@@ -199,91 +233,101 @@ export default function AuthForm() {
   }
 
   return (
-    <Card className="w-full max-w-md shadow-2xl bg-card/80 backdrop-blur-sm">
-      <Tabs defaultValue="signin" className="w-full">
-        <CardHeader>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="signin">Se connecter</TabsTrigger>
-            <TabsTrigger value="signup">S'inscrire</TabsTrigger>
-          </TabsList>
-        </CardHeader>
-        <TabsContent value="signin">
-          <form onSubmit={handleSignInSubmit(onSignIn)}>
-            <CardHeader className="pt-0">
-              <CardTitle className="font-headline">Bienvenue!</CardTitle>
-              <CardDescription>
-                Connectez-vous pour continuer votre aventure.
-              </CardDescription>
+    <AlertDialog>
+        <Card className="w-full max-w-md shadow-2xl bg-card/80 backdrop-blur-sm">
+        <Tabs defaultValue="signin" className="w-full">
+            <CardHeader>
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="signin">Se connecter</TabsTrigger>
+                <TabsTrigger value="signup">S'inscrire</TabsTrigger>
+            </TabsList>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email-in">Email</Label>
-                <Input id="email-in" type="email" placeholder="m@example.com" {...registerSignIn("email")} />
-                {signInErrors.email && <p className="text-sm text-destructive">{signInErrors.email.message}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password-in">Mot de passe</Label>
-                <Input id="password-in" type="password" {...registerSignIn("password")} />
-                {signInErrors.password && <p className="text-sm text-destructive">{signInErrors.password.message}</p>}
-              </div>
-            </CardContent>
-            <CardFooter className="flex-col gap-4">
-              <Button type="submit" className="w-full" disabled={isLoading} style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}>
-                {isLoading ? <Loader2 className="animate-spin" /> : "Se connecter"}
-              </Button>
+            <TabsContent value="signin">
+            <form onSubmit={handleSignInSubmit(onSignIn)}>
+                <CardHeader className="pt-0">
+                <CardTitle className="font-headline">Bienvenue!</CardTitle>
+                <CardDescription>
+                    Connectez-vous pour continuer votre aventure.
+                </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="email-in">Email</Label>
+                    <Input id="email-in" type="email" placeholder="m@example.com" {...registerSignIn("email")} />
+                    {signInErrors.email && <p className="text-sm text-destructive">{signInErrors.email.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <div className="flex items-center">
+                        <Label htmlFor="password-in">Mot de passe</Label>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="link" className="ml-auto inline-block px-0 text-sm">
+                                J’ai oublié mon mot de passe
+                            </Button>
+                        </AlertDialogTrigger>
+                    </div>
+                    <Input id="password-in" type="password" {...registerSignIn("password")} />
+                    {signInErrors.password && <p className="text-sm text-destructive">{signInErrors.password.message}</p>}
+                </div>
+                </CardContent>
+                <CardFooter className="flex-col gap-4">
+                <Button type="submit" className="w-full" disabled={isLoading} style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}>
+                    {isLoading ? <Loader2 className="animate-spin" /> : "Se connecter"}
+                </Button>
+                </CardFooter>
+            </form>
+            </TabsContent>
+            <TabsContent value="signup">
+            <form onSubmit={handleSignUpSubmit(onSignUp)}>
+                <CardHeader className="pt-0">
+                <CardTitle className="font-headline">Créer un compte</CardTitle>
+                <CardDescription>
+                    Rejoignez Scholix et commencez à apprendre.
+                </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="username-up">Pseudo</Label>
+                    <Input id="username-up" placeholder="Votre pseudo" {...registerSignUp("username")} />
+                    {signUpErrors.username && <p className="text-sm text-destructive">{signUpErrors.username.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="email-up">Email</Label>
+                    <Input id="email-up" type="email" placeholder="m@example.com" {...registerSignUp("email")} />
+                    {signUpErrors.email && <p className="text-sm text-destructive">{signUpErrors.email.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="password-up">Mot de passe</Label>
+                    <Input id="password-up" type="password" {...registerSignUp("password")} />
+                    {signUpErrors.password && <p className="text-sm text-destructive">{signUpErrors.password.message}</p>}
+                </div>
+                </CardContent>
+                <CardFooter>
+                <Button type="submit" className="w-full" disabled={isLoading} style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}>
+                    {isLoading ? <Loader2 className="animate-spin" /> : "S'inscrire"}
+                </Button>
+                </CardFooter>
+            </form>
+            </TabsContent>
+            <CardFooter className="flex flex-col gap-4 pt-0">
+                <div className="relative w-full">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-card px-2 text-muted-foreground">
+                    Ou continuer avec
+                    </span>
+                </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 w-full">
+                    <Button variant="outline" onClick={() => onSocialLogin('Google')} disabled={isLoading}><GoogleIcon className="h-5 w-5"/></Button>
+                    <Button variant="outline" onClick={() => onSocialLogin('Facebook')} disabled={isLoading}><FacebookIcon className="h-5 w-5"/></Button>
+                    <Button variant="outline" onClick={() => onSocialLogin('Apple')} disabled={isLoading}><AppleIcon className="h-5 w-5"/></Button>
+                </div>
             </CardFooter>
-          </form>
-        </TabsContent>
-        <TabsContent value="signup">
-          <form onSubmit={handleSignUpSubmit(onSignUp)}>
-            <CardHeader className="pt-0">
-              <CardTitle className="font-headline">Créer un compte</CardTitle>
-              <CardDescription>
-                Rejoignez Scholix et commencez à apprendre.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="username-up">Pseudo</Label>
-                <Input id="username-up" placeholder="Votre pseudo" {...registerSignUp("username")} />
-                {signUpErrors.username && <p className="text-sm text-destructive">{signUpErrors.username.message}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email-up">Email</Label>
-                <Input id="email-up" type="email" placeholder="m@example.com" {...registerSignUp("email")} />
-                {signUpErrors.email && <p className="text-sm text-destructive">{signUpErrors.email.message}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password-up">Mot de passe</Label>
-                <Input id="password-up" type="password" {...registerSignUp("password")} />
-                {signUpErrors.password && <p className="text-sm text-destructive">{signUpErrors.password.message}</p>}
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button type="submit" className="w-full" disabled={isLoading} style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}>
-                {isLoading ? <Loader2 className="animate-spin" /> : "S'inscrire"}
-              </Button>
-            </CardFooter>
-          </form>
-        </TabsContent>
-        <CardFooter className="flex flex-col gap-4 pt-0">
-            <div className="relative w-full">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                  Ou continuer avec
-                </span>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2 w-full">
-                <Button variant="outline" onClick={() => onSocialLogin('Google')} disabled={isLoading}><GoogleIcon className="h-5 w-5"/></Button>
-                <Button variant="outline" onClick={() => onSocialLogin('Facebook')} disabled={isLoading}><FacebookIcon className="h-5 w-5"/></Button>
-                <Button variant="outline" onClick={() => onSocialLogin('Apple')} disabled={isLoading}><AppleIcon className="h-5 w-5"/></Button>
-            </div>
-        </CardFooter>
-      </Tabs>
-    </Card>
+        </Tabs>
+        </Card>
+        <ForgotPasswordDialog />
+    </AlertDialog>
   );
 }
