@@ -1,11 +1,32 @@
+
 // src/app/actions.ts
 "use server";
 
+import * as admin from 'firebase-admin';
 import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flows/generate-quiz-questions";
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
-import { getAdminAuth } from "@/firebase/admin"; // Importer la fonction d'accès
+
+// Déplacer la logique d'initialisation ici pour garantir son exécution
+function initializeFirebaseAdmin() {
+    // Ne rien faire si l'application est déjà initialisée
+    if (admin.apps.length > 0) {
+      return;
+    }
+  
+    try {
+      // Appeler initializeApp sans arguments.
+      // Dans un environnement Google Cloud (comme App Hosting), le SDK
+      // détecte automatiquement les informations d'identification.
+      admin.initializeApp();
+      console.log("Firebase Admin SDK initialized successfully.");
+    } catch (error: any) {
+      console.error("CRITICAL: Firebase Admin SDK initialization failed.", error);
+      throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
+    }
+}
+
 
 /**
  * Generates a full quiz with multiple-choice options.
@@ -47,8 +68,9 @@ export async function getAllUsersAction(): Promise<any[]> {
     console.log("getAllUsersAction called on server");
     
     try {
-        // getAdminAuth() garantit que le SDK est initialisé
-        const auth = getAdminAuth();
+        // Garantit que le SDK est initialisé avant toute utilisation
+        initializeFirebaseAdmin();
+        const auth = admin.auth();
         const userRecords = await auth.listUsers();
         console.log(`Found ${userRecords.users.length} user(s)`);
         
