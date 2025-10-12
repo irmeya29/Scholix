@@ -1,3 +1,4 @@
+
 // src/app/actions.ts
 "use server";
 
@@ -6,22 +7,6 @@ import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answe
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
 import * as admin from 'firebase-admin';
-import fs from 'fs';
-import path from 'path';
-
-// Define the structure of the service account key for type safety
-interface ServiceAccount {
-    type: string;
-    project_id: string;
-    private_key_id: string;
-    private_key: string;
-    client_email: string;
-    client_id: string;
-    auth_uri: string;
-    token_uri: string;
-    auth_provider_x509_cert_url: string;
-    client_x509_cert_url: string;
-}
 
 /**
  * Generates a full quiz with multiple-choice options.
@@ -60,38 +45,19 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
 }
 
 function initializeFirebaseAdmin() {
-    if (admin.apps.length > 0) {
-        return;
-    }
-
-    try {
-        // Construct an absolute path to the service account key at the project root
-        const serviceAccountPath = path.resolve(process.cwd(), 'serviceAccountKey.json');
-        
-        // Read the file content
-        const serviceAccountFile = fs.readFileSync(serviceAccountPath, 'utf8');
-
-        if (!serviceAccountFile) {
-             throw new Error("Le fichier serviceAccountKey.json est vide ou n'a pas pu être lu.");
+    // Si l'application admin par défaut n'est pas déjà initialisée...
+    if (admin.apps.length === 0) {
+        try {
+            // ...initialisez-la.
+            // Dans un environnement Google Cloud (comme App Hosting), le SDK détecte
+            // automatiquement les informations d'identification.
+            admin.initializeApp();
+            console.log("Firebase Admin SDK initialized successfully in action.");
+        } catch (error: any) {
+            console.error("Critical error during Firebase Admin initialization in action:", error);
+            // Propagez une erreur claire si l'initialisation échoue.
+            throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
         }
-        
-        // Parse the file content as JSON
-        const serviceAccount: ServiceAccount = JSON.parse(serviceAccountFile);
-
-        // Verify that the parsed object has the required properties
-        if (!serviceAccount.project_id || !serviceAccount.private_key) {
-            throw new Error("Le fichier serviceAccountKey.json est malformé ou ne contient pas les clés nécessaires (project_id, private_key).");
-        }
-
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-        });
-        console.log("Firebase Admin SDK initialized successfully in action.");
-
-    } catch (error: any) {
-        console.error("Critical error during Firebase Admin initialization in action:", error);
-        // Re-throw a more user-friendly error to be caught by the page
-        throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
     }
 }
 
@@ -99,6 +65,7 @@ function initializeFirebaseAdmin() {
 export async function getAllUsersAction(): Promise<any[]> {
     console.log("getAllUsersAction called on server");
     
+    // Assure que le SDK Admin est initialisé
     initializeFirebaseAdmin();
 
     try {
@@ -117,6 +84,7 @@ export async function getAllUsersAction(): Promise<any[]> {
         return users;
     } catch (error: any) {
         console.error("Error in getAllUsersAction while fetching users:", error);
+        // Propagez l'erreur pour qu'elle soit visible côté client
         throw new Error(`Failed to fetch users: ${error.message}`);
     }
 }
