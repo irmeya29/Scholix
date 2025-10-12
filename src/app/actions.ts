@@ -53,7 +53,7 @@ export async function getAllUsersAction(): Promise<any[]> {
         try {
             console.log("Initializing Firebase Admin SDK...");
              if (!serviceAccount || !serviceAccount.project_id) {
-                throw new Error("Service account key is not loaded correctly. Check the path and content of serviceAccountKey.json.");
+                throw new Error("La clé de compte de service (serviceAccountKey.json) n'est pas chargée correctement. Vérifiez le chemin d'accès et le contenu du fichier.");
             }
             admin.initializeApp({
                 credential: admin.credential.cert(serviceAccount as admin.ServiceAccount),
