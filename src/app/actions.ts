@@ -1,4 +1,3 @@
-
 // src/app/actions.ts
 "use server";
 
@@ -8,23 +7,23 @@ import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answe
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
 
-// Déplacer la logique d'initialisation ici pour garantir son exécution
+// This function ensures Firebase Admin is initialized only once.
 function initializeFirebaseAdmin() {
-    // Ne rien faire si l'application est déjà initialisée
-    if (admin.apps.length > 0) {
-      return;
-    }
-  
-    try {
-      // Appeler initializeApp sans arguments.
-      // Dans un environnement Google Cloud (comme App Hosting), le SDK
-      // détecte automatiquement les informations d'identification.
-      admin.initializeApp();
-      console.log("Firebase Admin SDK initialized successfully.");
-    } catch (error: any) {
-      console.error("CRITICAL: Firebase Admin SDK initialization failed.", error);
-      throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
-    }
+  // Do nothing if the app is already initialized.
+  if (admin.apps.length > 0) {
+    return;
+  }
+
+  try {
+    // Call initializeApp without arguments. In a Google Cloud environment (like App Hosting),
+    // the SDK automatically detects the credentials.
+    admin.initializeApp();
+    console.log("Firebase Admin SDK initialized successfully.");
+  } catch (error: any) {
+    console.error("CRITICAL: Firebase Admin SDK initialization failed.", error);
+    // Re-throw the error to make it visible in the server logs and cause the action to fail.
+    throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
+  }
 }
 
 
@@ -68,7 +67,7 @@ export async function getAllUsersAction(): Promise<any[]> {
     console.log("getAllUsersAction called on server");
     
     try {
-        // Garantit que le SDK est initialisé avant toute utilisation
+        // Ensure the SDK is initialized before any use.
         initializeFirebaseAdmin();
         const auth = admin.auth();
         const userRecords = await auth.listUsers();
@@ -85,7 +84,7 @@ export async function getAllUsersAction(): Promise<any[]> {
         return users;
     } catch (error: any) {
         console.error("Error in getAllUsersAction while fetching users:", error);
-        // Propagez l'erreur pour qu'elle soit visible côté client
+        // Propagate the error so it's visible on the client-side
         throw new Error(`Failed to fetch users: ${error.message}`);
     }
 }
