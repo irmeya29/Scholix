@@ -1,4 +1,3 @@
-
 // src/app/actions.ts
 "use server";
 
@@ -6,7 +5,7 @@ import { generateQuizQuestions, type GenerateQuizQuestionsInput } from "@/ai/flo
 import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answer";
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
-import * as admin from 'firebase-admin';
+import { getAdminAuth } from "@/firebase/admin"; // Importer la fonction d'accès
 
 /**
  * Generates a full quiz with multiple-choice options.
@@ -44,32 +43,12 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
     }
 }
 
-function initializeFirebaseAdmin() {
-    // Si l'application admin par défaut n'est pas déjà initialisée...
-    if (admin.apps.length === 0) {
-        try {
-            // ...initialisez-la.
-            // Dans un environnement Google Cloud (comme App Hosting), le SDK détecte
-            // automatiquement les informations d'identification.
-            admin.initializeApp();
-            console.log("Firebase Admin SDK initialized successfully in action.");
-        } catch (error: any) {
-            console.error("Critical error during Firebase Admin initialization in action:", error);
-            // Propagez une erreur claire si l'initialisation échoue.
-            throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
-        }
-    }
-}
-
-
 export async function getAllUsersAction(): Promise<any[]> {
     console.log("getAllUsersAction called on server");
     
-    // Assure que le SDK Admin est initialisé
-    initializeFirebaseAdmin();
-
     try {
-        const auth = admin.auth();
+        // getAdminAuth() garantit que le SDK est initialisé
+        const auth = getAdminAuth();
         const userRecords = await auth.listUsers();
         console.log(`Found ${userRecords.users.length} user(s)`);
         
