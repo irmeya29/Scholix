@@ -7,6 +7,7 @@ import { explainAnswer, type ExplainAnswerInput } from "@/ai/flows/explain-answe
 import { getCurriculum, type GetCurriculumInput, type CurriculumTopic } from "@/ai/flows/get-curriculum-flow";
 import type { QuizQuestion } from "@/lib/types";
 import * as admin from 'firebase-admin';
+// The service account key is now at the root, so the relative path from src/app is ../../
 import serviceAccount from '../../serviceAccountKey.json';
 
 /**
@@ -48,15 +49,18 @@ export async function getCurriculumAction(input: GetCurriculumInput): Promise<Cu
 export async function getAllUsersAction(): Promise<any[]> {
     console.log("getAllUsersAction called on server");
     
-    // Ensure Firebase Admin is initialized
     if (!admin.apps.length) {
         try {
+            console.log("Initializing Firebase Admin SDK...");
+             if (!serviceAccount || !serviceAccount.project_id) {
+                throw new Error("Service account key is not loaded correctly. Check the path and content of serviceAccountKey.json.");
+            }
             admin.initializeApp({
                 credential: admin.credential.cert(serviceAccount as admin.ServiceAccount),
             });
             console.log("Firebase Admin SDK initialized successfully in action.");
         } catch (error: any) {
-            console.error("Critical error during Firebase Admin initialization in action:", error);
+            console.error("Critical error during Firebase Admin initialization in action:", error.message);
             // Re-throw a more user-friendly error to be caught by the page
             throw new Error(`Failed to initialize Firebase Admin: ${error.message}`);
         }
