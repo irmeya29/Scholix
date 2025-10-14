@@ -89,3 +89,4 @@ export async function getAllUsersAction(): Promise<any[]> {
         throw new Error(`Failed to fetch users: ${error.message}`);
     }
 }
+
